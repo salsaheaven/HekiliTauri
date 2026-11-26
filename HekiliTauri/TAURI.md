@@ -10,6 +10,10 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.4 (26.11.2026) – Tastenbelegung mit ElvUI
+- **Behoben:** Mit ElvUI wurden Tasten teils falsch oder gar nicht angezeigt. Hekili kannte nur die Blizzard-Leisten; ElvUI-Leiste 6 nutzt eine eigene Belegung (`ELVUIBAR6BUTTON`) und Leisten können andere Seiten haben. HekiliTauri liest jetzt die ElvUI-Knöpfe direkt aus (Belegung + aktueller Aktionsplatz).
+- **Behoben (auch im Original):** Der 12. Knopf der Gestaltwandel-Leisten (Katze, Bär, Mondkin, Schleichen) wurde nie ausgelesen.
+
 ### 0.2.3 (26.11.2026) – aus Kampflogs und Simulation mit dem echten Charakter
 - **Behoben (Verstärker, auch im Original):** Hekili rechnete während Doom Winds mit 15 statt 5 Mahlstrom pro Nahkampfschlag. Folge: Sturmschlag wurde mit Wartezeit empfohlen, obwohl Felsbeißer sofort ging. Laut Log (37/37 Schläge) und SimC-Daten gibt es in 7.3.5 nur 5.
 - **Ele (Eisfuror-Build):** Sturmhüter-Ladungen werden genutzt, bevor sie verfallen (Blitzschlag, wenn Sturmhüter noch < 4 GCDs läuft). Im Log verfielen beide Sturmhüter ungenutzt. Simulation: +0,3–0,7 % mit dem echten Charakter, +0,4 % mit Standardprofil.

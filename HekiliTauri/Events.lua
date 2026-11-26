@@ -939,7 +939,27 @@ local function ReadKeybindings()
     end
 
     for i = 73, 120 do
-        StoreKeybindInfo( 7 + floor( ( i - 72 ) / 12 ), GetBindingKey( "ACTIONBUTTON" .. ( i - 72 ) % 12 ), GetActionInfo( i ) )
+        -- HekiliTauri: Original rechnete ( i - 72 ) % 12 → 12. Knopf jeder Gestaltleiste wurde nie gelesen.
+        StoreKeybindInfo( 7 + floor( ( i - 73 ) / 12 ), GetBindingKey( "ACTIONBUTTON" .. ( ( i - 73 ) % 12 + 1 ) ), GetActionInfo( i ) )
+    end
+
+    -- HekiliTauri: ElvUI-Aktionsleisten direkt auslesen. ElvUI belegt über eigene Namen (z. B. ELVUIBAR6BUTTON)
+    -- und erlaubt frei wählbare Seiten; die Blizzard-Zuordnung oben trifft dann nicht zu.
+    if _G.ElvUI_Bar1Button1 then
+        for b = 1, 10 do
+            for i = 1, 12 do
+                local btn = _G[ "ElvUI_Bar" .. b .. "Button" .. i ]
+                if btn then
+                    local key = btn.keyBoundTarget and GetBindingKey( btn.keyBoundTarget )
+                    if not key and btn.GetName then key = GetBindingKey( "CLICK " .. btn:GetName() .. ":LeftButton" ) end
+                    local slot = btn._state_action
+                    if type( slot ) ~= "number" then slot = tonumber( btn.action ) end
+                    if key and slot and slot > 0 and slot <= 120 then
+                        StoreKeybindInfo( floor( ( slot - 1 ) / 12 ) + 1, key, GetActionInfo( slot ) )
+                    end
+                end
+            end
+        end
     end
 
     --[[ for k in pairs( keys ) do
