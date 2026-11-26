@@ -10,6 +10,22 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2 (26.11.2026)
+- **Druide – Gleichgewicht: neu** (fehlte im Original komplett, Status Beta, im Spiel noch ungetestet)
+  - Astralmacht als Ressource, alle Fähigkeiten, Talente, Auren und Legendaries für 7.3.5 (Werte aus der SimC-Spelldatenbank)
+  - Mondphasen (Neu-/Halb-/Vollmond) werden über die gewirkten Zauber verfolgt; teilen sich die Aufladungen
+  - Sternenregen wird als Bodeneffekt über den letzten Cast erkannt
+  - Aktionslisten: finale SimC 7.3.5 (Einzelziel, AoE, Fury of Elune, Emerald Dreamcatcher)
+  - Eigene Anzeigen „Balance Primary“ und „Balance AOE“
+- **Druide – Wächter:** auf die finale 7.3.5-Liste mit getrennter Einzelziel-/AoE-Logik umgestellt; Mondstrahl, Galaktischer Wächter, „Lady and the Child“ und „Fury of Nature“ ergänzt
+- **Schamane – Elementar (Eisfuror-Build):** Lavaeruption vor Sturmhüter, solange Mahlstrom < 110 (+0,25 % DPS in der Simulation)
+- Geprüft, unverändert (bereits finale 7.3.5-Listen mit Handanpassungen des Hekili-Autors): Jäger BM/MM/SV, Verstärker, Feral
+
+### Simulationen (SimC Legion 7.3.5, Itemlevel 880, Patchwerk 5 min)
+- Ele, Talentreihe 100: Einzelziel Eisfuror vorn (+2 %), ab 3 Zielen Blitzableiter vorn (+10 %)
+- Gleichgewicht (ohne T20/T21-Bonus, mit T19): getestete Abweichungen waren alle gleich oder schlechter → Liste bleibt
+- BM und Verstärker: getestete Abweichungen gleich oder schlechter → Listen bleiben
+
 ### 0.1 (26.11.2026)
 - Fork angelegt: eigener Addon-Ordner, eigene SavedVariables (`HekiliTauriDB`), Titel „Hekili (Tauri)“.
 - **Schamane – Elementar:** alle Aktionslisten (default, precombat, AOE, single asc, single if, single lr) auf die finale SimC-Liste für 7.3.5 (T21) aktualisiert. Vorher Stand 7.3.0 (Nov. 2017).
@@ -22,4 +38,5 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Bekannte Lücken (noch nicht enthalten)
 - Magier, Priester: komplett
-- Druide Gleichgewicht, Schurke Meucheln/Gesetzlosigkeit, Hexenmeister Dämonologie/Zerstörung, Todesritter Blut
+- Schurke Meucheln/Gesetzlosigkeit, Hexenmeister Dämonologie/Zerstörung, Todesritter Blut
+- Heiler (Hekili unterstützt grundsätzlich keine Heilspecs)
