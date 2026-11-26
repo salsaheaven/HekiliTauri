@@ -10,6 +10,10 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.2 (26.11.2026) – Startfehler behoben
+- **Behoben (kritisch):** Das Addon startete nicht (`Utils.lua:33: attempt to index local 'Hekili'`), `/hekili` reagierte nicht, kein Minimap-Knopf. Ursache: Alle Dateien suchen das Addon über den Ordnernamen; seit der Umbenennung in `HekiliTauri` fand sie es nicht. Das Addon ist jetzt zusätzlich unter dem Ordnernamen registriert.
+- Testumgebung verschärft: lädt jetzt mit dem echten Ordnernamen und durchläuft den echten Start (OnInitialize/OnEnable) mit den echten Bibliotheken.
+
 ### 0.2.1 (26.11.2026) – Fehlerbehebungen aus dem Testlauf
 - **Behoben (kritisch, Gleichgewicht):** Astralmacht wurde nicht zuverlässig ausgelesen, weil Hekili Ressourcen über eine Namenstabelle sucht und `astral_power` dort fehlte.
 - **Behoben (Gleichgewicht, Wächter):** Variablen, die SimC nur vor dem Kampf setzt (Seele des Waldes/Sternenfackel bzw. Jagged Claws/Luffa), waren im Kampf leer. Sie werden jetzt zusätzlich am Anfang der Standardliste gesetzt.

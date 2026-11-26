@@ -3,6 +3,7 @@
 
 local addon, ns = ...
 Hekili = LibStub("AceAddon-3.0"):NewAddon( "Hekili", "AceConsole-3.0", "AceSerializer-3.0" )
+_G[ addon ] = Hekili -- HekiliTauri: alle Dateien holen das Addon über den Ordnernamen (_G[addon])
 Hekili.Version = GetAddOnMetadata("HekiliTauri", "Version");
 
 

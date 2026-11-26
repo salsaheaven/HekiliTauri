@@ -1,4 +1,4 @@
-# Testbericht HekiliTauri 0.2.1
+# Testbericht HekiliTauri 0.2.2
 
 Stand: 26.11.2026. Geprüft gegen das Original Hekili 7.3.5.24 als Referenz.
 
@@ -15,6 +15,7 @@ Stand: 26.11.2026. Geprüft gegen das Original Hekili 7.3.5.24 als Referenz.
 | 7 | Ressourcen-Zuordnung | Gleichgewicht | 1 kritischer Fehler gefunden und behoben |
 | 8 | Unit-Tests Gleichgewicht + Feral/Wächter-Regression | 60 Einzeltests | 60/60 bestanden |
 | 9 | Auswertung jeder Bedingung im simulierten Spielzustand | 583 Aktionen (Druide, Schamane, Jäger) | 0 Kompilier-, 0 Laufzeitfehler |
+| 11 | Echter Startablauf (OnInitialize/OnEnable, echte Ace-Bibliotheken, echter Ordnername) | Schamane, Vergleich mit Original | 1 kritischer Fehler gefunden und behoben (Addon-Name); danach identisch zum Original: `/hekili`, `/hek`, Einstellungen, Minimap-Knopf |
 | 10 | Simulation mit SimulationCraft (Legion 7.3.5) | Ele, Gleichgewicht, BM, Verstärker | Ele-Verbesserung übernommen, Rest bestätigt |
 
 ## Unit-Tests im Detail (Auswahl)
@@ -30,6 +31,9 @@ Stand: 26.11.2026. Geprüft gegen das Original Hekili 7.3.5.24 als Referenz.
 ## Bekannte Altlasten im Original (nicht behoben, nicht deine Klassen)
 - Hexenmeister Gebrechen (13), Paladin Schutz (8), Mönch Braumeister (7), Krieger (3), Dämonenjäger Havoc (2): Verweise auf nicht definierte Auren/Variablen. Betroffene Aktionen werden nie empfohlen, es gibt keine Abstürze.
 - Dämonenjäger: Klassensymbol in den Optionen fehlt (Textur nicht im Original enthalten).
+
+## Lehre aus 0.2.1
+In 0.2.1 hat die Testumgebung den Startfehler verdeckt: Sie übergab intern den alten Namen „Hekili“ und lieferte für unbekannte globale Namen Platzhalter statt Fehler. Beides ist korrigiert; die Testumgebung reproduziert den gemeldeten Fehler jetzt nachweislich.
 
 ## Grenzen des Tests
 Ich kann den WoW-Client nicht starten. Getestet wurde in einer nachgebauten Umgebung mit dem echten Addon-Code, aber mit simulierten Spielfunktionen. Ungeprüft sind deshalb:
