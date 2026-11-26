@@ -887,6 +887,23 @@ if (select(2, UnitClass('player')) == 'DRUID') then
         class.abilities[ 202771 ] = class.abilities.full_moon
         class.abilities.moon_cd = class.abilities.new_moon
 
+        -- Tastenbelegung: Neu-/Halb-/Vollmond liegen auf demselben Aktionsknopf.
+        -- Hekili findet die Taste nur für die Phase, die beim Einlesen auf dem Knopf war → für alle drei teilen.
+        do
+            local origGetBinding = Hekili.GetBindingForAction
+            local moons = { "new_moon", "half_moon", "full_moon" }
+            function Hekili:GetBindingForAction( key, caps )
+                local r = origGetBinding( self, key, caps )
+                if r == "" and ( key == "new_moon" or key == "half_moon" or key == "full_moon" ) then
+                    for _, k in ipairs( moons ) do
+                        r = origGetBinding( self, k, caps )
+                        if r ~= "" then break end
+                    end
+                end
+                return r
+            end
+        end
+
 
         addAbility( "celestial_alignment", {
             id = 194223,

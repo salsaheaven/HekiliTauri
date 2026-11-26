@@ -10,6 +10,12 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.3 (26.11.2026) – aus Kampflogs und Simulation mit dem echten Charakter
+- **Behoben (Verstärker, auch im Original):** Hekili rechnete während Doom Winds mit 15 statt 5 Mahlstrom pro Nahkampfschlag. Folge: Sturmschlag wurde mit Wartezeit empfohlen, obwohl Felsbeißer sofort ging. Laut Log (37/37 Schläge) und SimC-Daten gibt es in 7.3.5 nur 5.
+- **Ele (Eisfuror-Build):** Sturmhüter-Ladungen werden genutzt, bevor sie verfallen (Blitzschlag, wenn Sturmhüter noch < 4 GCDs läuft). Im Log verfielen beide Sturmhüter ungenutzt. Simulation: +0,3–0,7 % mit dem echten Charakter, +0,4 % mit Standardprofil.
+- **Gleichgewicht:** Die Tastenbelegung wird jetzt für Neu-, Halb- und Vollmond angezeigt (alle drei liegen auf demselben Knopf).
+- Kampflog-Abgleich Ele und Verstärker gegen SimC: Schaden pro Treffer stimmt bei allen Zaubern innerhalb der Streuung (±4 % Ele, ±8 % Verstärker) → kein Hinweis auf eigenes Tauri-Balancing.
+
 ### 0.2.2 (26.11.2026) – Startfehler behoben
 - **Behoben (kritisch):** Das Addon startete nicht (`Utils.lua:33: attempt to index local 'Hekili'`), `/hekili` reagierte nicht, kein Minimap-Knopf. Ursache: Alle Dateien suchen das Addon über den Ordnernamen; seit der Umbenennung in `HekiliTauri` fand sie es nicht. Das Addon ist jetzt zusätzlich unter dem Ordnernamen registriert.
 - Testumgebung verschärft: lädt jetzt mit dem echten Ordnernamen und durchläuft den echten Start (OnInitialize/OnEnable) mit den echten Bibliotheken.

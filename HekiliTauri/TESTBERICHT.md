@@ -1,4 +1,4 @@
-# Testbericht HekiliTauri 0.2.2
+# Testbericht HekiliTauri 0.2.3
 
 Stand: 26.11.2026. Geprüft gegen das Original Hekili 7.3.5.24 als Referenz.
 
@@ -16,6 +16,7 @@ Stand: 26.11.2026. Geprüft gegen das Original Hekili 7.3.5.24 als Referenz.
 | 8 | Unit-Tests Gleichgewicht + Feral/Wächter-Regression | 60 Einzeltests | 60/60 bestanden |
 | 9 | Auswertung jeder Bedingung im simulierten Spielzustand | 583 Aktionen (Druide, Schamane, Jäger) | 0 Kompilier-, 0 Laufzeitfehler |
 | 11 | Echter Startablauf (OnInitialize/OnEnable, echte Ace-Bibliotheken, echter Ordnername) | Schamane, Vergleich mit Original | 1 kritischer Fehler gefunden und behoben (Addon-Name); danach identisch zum Original: `/hekili`, `/hek`, Einstellungen, Minimap-Knopf |
+| 12 | Unit-Tests 0.2.3: Doom-Winds-Prognose (Original 15 → Fork 5), Mond-Tastenbelegung | 9 Tests | 9/9 bestanden |
 | 10 | Simulation mit SimulationCraft (Legion 7.3.5) | Ele, Gleichgewicht, BM, Verstärker | Ele-Verbesserung übernommen, Rest bestätigt |
 
 ## Unit-Tests im Detail (Auswahl)
