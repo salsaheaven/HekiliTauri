@@ -55,6 +55,7 @@ local Resources = {
     runic_power = SPELL_POWER_RUNIC_POWER,
     soul_shards = SPELL_POWER_SOUL_SHARDS,
     lunar_power = SPELL_POWER_LUNAR_POWER,
+    astral_power = SPELL_POWER_LUNAR_POWER, -- HekiliTauri: SimC-Name für Gleichgewicht
     holy_power = SPELL_POWER_HOLY_POWER,
     alternate_power = SPELL_POWER_ALTERNATE_POWER,
     maelstrom = SPELL_POWER_MAELSTROM,

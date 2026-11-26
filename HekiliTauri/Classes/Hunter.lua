@@ -343,6 +343,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
         addAura( 'explosive_trap', 13812, 'duration', 10 )
         addAura( "exposed_flank", 252094, "duration", 20 )
             class.auras.t21_exposed_flank = class.auras.exposed_flank
+            class.auras.t21_2p_exposed_flank = class.auras.exposed_flank -- HekiliTauri: SimC-Name
         addAura( 'feign_death', 5384, 'duration', 360 )
         addAura( 'freezing_trap', 3355, 'duration', 60 )
         addAura( 'harpoon', 190927, 'duration', 3 )

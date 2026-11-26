@@ -10,6 +10,14 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.1 (26.11.2026) – Fehlerbehebungen aus dem Testlauf
+- **Behoben (kritisch, Gleichgewicht):** Astralmacht wurde nicht zuverlässig ausgelesen, weil Hekili Ressourcen über eine Namenstabelle sucht und `astral_power` dort fehlte.
+- **Behoben (Gleichgewicht, Wächter):** Variablen, die SimC nur vor dem Kampf setzt (Seele des Waldes/Sternenfackel bzw. Jagged Claws/Luffa), waren im Kampf leer. Sie werden jetzt zusätzlich am Anfang der Standardliste gesetzt.
+- **Behoben:** Symbole (Pause, Zielwechsel, Abbruch, Klassensymbole in den Optionen) wurden aus dem Ordner `Hekili` geladen und fehlten ohne das Original.
+- **Behoben (aus dem Original):** Feral mit Luffa Wrappings nutzte nie Hauen (Tippfehler `luffa_wrapping`); Havoc-AoE-Anzeige verwies auf eine nicht vorhandene Liste; Jäger BM/Krieger: Legendary „Convergence of Fates“ wurde nicht erkannt; Jäger Überleben: T21-Bonus „Exposed Flank“ wurde nicht erkannt.
+- Inkarnation-Talent wird nach einem Spec-Wechsel sofort korrekt neu eingelesen.
+- Neu: Warnung im Chat, wenn das Original-Hekili gleichzeitig aktiv ist.
+
 ### 0.2 (26.11.2026)
 - **Druide – Gleichgewicht: neu** (fehlte im Original komplett, Status Beta, im Spiel noch ungetestet)
   - Astralmacht als Ressource, alle Fähigkeiten, Talente, Auren und Legendaries für 7.3.5 (Werte aus der SimC-Spelldatenbank)

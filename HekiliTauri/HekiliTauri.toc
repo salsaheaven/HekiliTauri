@@ -1,5 +1,5 @@
 ## Interface: 70300
-## Version: 7.3.5-tauri.0.2
+## Version: 7.3.5-tauri.0.2.1
 ## Title: Hekili |cFF00CCFF(Tauri)|r
 ## Author: Hekili
 ## Notes: Priority helper for many DPS and tanking specializations, based on SimulationCraft action lists.
@@ -7,6 +7,8 @@
 ## OptionalDeps: BrewmasterTools, Masque, SpellFlash, SpellFlashCore, WeakAuras, LibArtifactData-1.0, LibNameplateRegistry-1.0, AddOnSkins
 
 embeds.xml
+
+TauriCheck.lua
 
 Hekili.lua
 Utils.lua

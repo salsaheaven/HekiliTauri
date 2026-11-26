@@ -1784,7 +1784,7 @@ local applied = {}
     if not ns.UI.Buttons or not ns.UI.Buttons[ dispID ] then print('nobuttons'); return end
     
     if self.Pause and not self.ActiveDebug then
-        ns.UI.Buttons[ dispID ][1].Overlay:SetTexture('Interface\\Addons\\Hekili\\Textures\\Pause.blp')
+        ns.UI.Buttons[ dispID ][1].Overlay:SetTexture('Interface\\Addons\\HekiliTauri\\Textures\\Pause.blp')
         ns.UI.Buttons[ dispID ][1].Overlay:Show()
     else
         ns.UI.Buttons[ dispID ][1].Overlay:Hide()
@@ -1828,8 +1828,8 @@ local applied = {}
                 button.Texture:Show()
                 
                 if display.showIndicators and indicator then
-                    if indicator == 'cycle' then button.Icon:SetTexture( "Interface\\Addons\\Hekili\\Textures\\Cycle" ) end
-                    if indicator == 'cancel' then button.Icon:SetTexture( "Interface\\Addons\\Hekili\\Textures\\Cancel" ) end
+                    if indicator == 'cycle' then button.Icon:SetTexture( "Interface\\Addons\\HekiliTauri\\Textures\\Cycle" ) end
+                    if indicator == 'cancel' then button.Icon:SetTexture( "Interface\\Addons\\HekiliTauri\\Textures\\Cancel" ) end
                     button.Icon:Show()
                 else
                     button.Icon:Hide()

@@ -1020,7 +1020,7 @@ ns.newDisplayOption = function( key )
                                 list[specID] = '|T' .. select( 4, GetSpecializationInfoByID( specID ) ) .. ':0|t ' .. name
                             end
                             
-                            list[ 0 ] = '|TInterface\\Addons\\Hekili\\Textures\\' .. class .. '.blp:0|t Any'
+                            list[ 0 ] = '|TInterface\\Addons\\HekiliTauri\\Textures\\' .. class .. '.blp:0|t Any'
                             return list
                         end,
                         width = 'full',
@@ -1118,7 +1118,7 @@ ns.newDisplayOption = function( key )
                                 if list.Specialization > 0 then 
                                     lists[i] = '|T' .. select(4, GetSpecializationInfoByID( list.Specialization ) ) .. ':0|t ' .. list.Name
                                 else
-                                    lists[i] = '|TInterface\\Addons\\Hekili\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
+                                    lists[i] = '|TInterface\\Addons\\HekiliTauri\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
                                 end
                             end
                             
@@ -1171,7 +1171,7 @@ ns.newDisplayOption = function( key )
                                 if list.Specialization > 0 then 
                                     lists[i] = '|T' .. select(4, GetSpecializationInfoByID( list.Specialization ) ) .. ':0|t ' .. list.Name
                                 else
-                                    lists[i] = '|TInterface\\Addons\\Hekili\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
+                                    lists[i] = '|TInterface\\Addons\\HekiliTauri\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
                                 end
                             end
                             
@@ -3001,7 +3001,7 @@ ns.newHookOption = function( display, key )
                         if list.Specialization > 0 then
                             lists[i] = '|T' .. select(4, GetSpecializationInfoByID( list.Specialization ) ) .. ':0|t ' .. list.Name
                         else
-                            lists[i] = '|TInterface\\Addons\\Hekili\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
+                            lists[i] = '|TInterface\\Addons\\HekiliTauri\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
                         end
                     end
                     
@@ -3107,7 +3107,7 @@ ns.newActionListOption = function( index )
             end
 
             if flag then
-                name = " |TInterface\\Addons\\Hekili\\Textures\\WARNING:0|t " .. name
+                name = " |TInterface\\Addons\\HekiliTauri\\Textures\\WARNING:0|t " .. name
             end
 
             return name
@@ -3116,7 +3116,7 @@ ns.newActionListOption = function( index )
             local list = tonumber( match( info[#info], "^L(%d+)" ) )
             if Hekili.DB.profile.actionLists[ list ].Specialization > 0 then
                 return select( 4, GetSpecializationInfoByID( Hekili.DB.profile.actionLists[ list ].Specialization ) )
-        else return 'Interface\\Addons\\Hekili\\Textures\\' .. select(2, UnitClass('player')) .. '.blp' end
+        else return 'Interface\\Addons\\HekiliTauri\\Textures\\' .. select(2, UnitClass('player')) .. '.blp' end
         end,
         order = 10 + index,
         args = {
@@ -3167,7 +3167,7 @@ ns.newActionListOption = function( index )
                     local num = GetNumSpecializations()
                     local list = {}
                     
-                    list[0] = '|TInterface\\Addons\\Hekili\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t Any'
+                    list[0] = '|TInterface\\Addons\\HekiliTauri\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t Any'
                     for i = 1, num do
                         local specID, name = GetSpecializationInfoForClassID( ns.getClassID(class), i )
                         list[specID] = '|T' .. select( 4, GetSpecializationInfoByID( specID ) ) .. ':0|t ' .. name
@@ -3457,7 +3457,7 @@ ns.newActionOption = function( aList, index )
             local script = Hekili.Scripts.A[ aList .. ':' .. index ]
 
             if script and script.Error then
-                name = '|cFFFFD100' .. index .. ".|r |TInterface\\Addons\\Hekili\\Textures\\WARNING:0|t " .. Hekili.DB.profile.actionLists[ aList ].Actions[ index ].Name
+                name = '|cFFFFD100' .. index .. ".|r |TInterface\\Addons\\HekiliTauri\\Textures\\WARNING:0|t " .. Hekili.DB.profile.actionLists[ aList ].Actions[ index ].Name
             end
 
             Hekili.Options.args.actionLists.args[ 'L'..aList ].args[ 'A'..index ].name = name
@@ -3519,8 +3519,8 @@ ns.newActionOption = function( aList, index )
                 order = 05,
                 values = {
                     none = "None",
-                    cancel = "|TInterface\\Addons\\Hekili\\Textures\\Cancel:0|t Cancel",
-                    cycle = "|TInterface\\Addons\\Hekili\\Textures\\Cycle2:0|t Cycle Targets"
+                    cancel = "|TInterface\\Addons\\HekiliTauri\\Textures\\Cancel:0|t Cancel",
+                    cycle = "|TInterface\\Addons\\HekiliTauri\\Textures\\Cycle2:0|t Cycle Targets"
                 },
             },
             
@@ -3603,7 +3603,7 @@ ns.newActionOption = function( aList, index )
                             if list.Specialization > 0 then
                                 opts[ list.Name ] = '|T' .. select(4, GetSpecializationInfoByID( list.Specialization ) ) .. ':0|t ' .. list.Name
                             else
-                                opts[ list.Name ] = '|TInterface\\Addons\\Hekili\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
+                                opts[ list.Name ] = '|TInterface\\Addons\\HekiliTauri\\Textures\\' .. select(2, UnitClass('player')) .. '.blp:0|t ' .. list.Name
                             end 
                         end
                     elseif action.Ability == 'potion' then

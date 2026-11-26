@@ -1008,6 +1008,7 @@ addGearSet( 'aggramars_stride', 132443 )
     addAura( 'aggramars_stride', 207438, 'duration', 3600 )
 
 addGearSet( 'sephuzs_secret', 132452 )
+addGearSet( 'convergence_of_fates', 140806 ) -- HekiliTauri: fehlte (Jäger BM, Krieger Furor)
     addAura( 'sephuzs_secret', 208051, 'duration', 10 )
 
 addGearSet( 'amanthuls_vision', 154172 )

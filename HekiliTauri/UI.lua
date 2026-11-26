@@ -694,10 +694,10 @@ do
 
                     if conf.showIndicators and indicator then
                         if indicator == "cycle" then
-                            b.Icon:SetTexture("Interface\\Addons\\Hekili\\Textures\\Cycle")
+                            b.Icon:SetTexture("Interface\\Addons\\HekiliTauri\\Textures\\Cycle")
                         end
                         if indicator == "cancel" then
-                            b.Icon:SetTexture("Interface\\Addons\\Hekili\\Textures\\Cancel")
+                            b.Icon:SetTexture("Interface\\Addons\\HekiliTauri\\Textures\\Cancel")
                         end
                         b.Icon:Show()
                     else
@@ -1589,7 +1589,7 @@ do
             -- Overlay (for Pause)
             b.Overlay = b.Overlay or b:CreateTexture(nil, "OVERLAY")
             b.Overlay:SetAllPoints(b)
-            b.Overlay:SetTexture("Interface\\Addons\\Hekili\\Textures\\Pause.blp")
+            b.Overlay:SetTexture("Interface\\Addons\\HekiliTauri\\Textures\\Pause.blp")
             b.Overlay:SetTexCoord(unpack(b.texCoords))
             b.Overlay:Hide()
         elseif id == 2 then
