@@ -10,6 +10,9 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.5 (27.11.2026)
+- Elementar (Eisfuror): Sturmhüter-Aufladungen verfielen, weil Elementarschlag, Lavaeruption und Eisfuror den verstärkten Blitzschlag verdrängten. Neu steht der Blitzschlag direkt nach Flammenschock, sobald die Restzeit nur noch für die übrigen Ladungen plus einen GCD reicht (`buff.stormkeeper.remains < gcd * (buff.stormkeeper.stack + 1)`). Simuliert mit deinem Charakter: +0,4–0,6 %.
+
 ### 0.2.4 (26.11.2026) – Tastenbelegung mit ElvUI
 - **Behoben:** Mit ElvUI wurden Tasten teils falsch oder gar nicht angezeigt. Hekili kannte nur die Blizzard-Leisten; ElvUI-Leiste 6 nutzt eine eigene Belegung (`ELVUIBAR6BUTTON`) und Leisten können andere Seiten haben. HekiliTauri liest jetzt die ElvUI-Knöpfe direkt aus (Belegung + aktueller Aktionsplatz).
 - **Behoben (auch im Original):** Der 12. Knopf der Gestaltwandel-Leisten (Katze, Bär, Mondkin, Schleichen) wurde nie ausgelesen.
