@@ -65,6 +65,32 @@ if (select(2, UnitClass('player')) == 'DRUID') then
         addResource( "combo_points", SPELL_POWER_COMBO_POINTS, true )
 
         setRegenModel( {
+            -- HekiliTauri 0.2.6: Gleichgewicht
+            blessing_of_anshe = {
+                resource = 'astral_power',
+                spec = 'balance',
+                aura = 'blessing_of_anshe',
+                last = function ()
+                    local app = state.buff.blessing_of_anshe.applied
+                    return app + floor( ( state.query_time - app ) / 3 ) * 3
+                end,
+                interval = 3,
+                value = 2
+            },
+
+            fury_of_elune = {
+                resource = 'astral_power',
+                spec = 'balance',
+                aura = 'fury_of_elune',
+                last = function ()
+                    local app = state.buff.fury_of_elune.applied
+                    return app + floor( ( state.query_time - app ) / 0.5 ) * 0.5
+                end,
+                interval = 0.5,
+                value = -6,
+                stop = function( v ) return v <= 0 end
+            },
+
             elunes_guidance = {
                 resource = 'combo_points',
 
@@ -756,7 +782,47 @@ if (select(2, UnitClass('player')) == 'DRUID') then
 
         state.last_starfall = 0
 
+        -- HekiliTauri 0.2.6: Aktuelle Mondphase aus dem Zauberbuch lesen (der Link des Neumond-Platzes zeigt die
+        -- aktuelle Stufe, so macht es auch Ovale). Erst vertrauen, wenn der Client nachweislich Overrides liefert.
+        local moonIDs = { [202767] = 1, [202768] = 2, [202771] = 3 }
+        local stageIDs = { 202767, 202768, 202771 }
+        local moonBookIndex, moonBookProven = nil, false
+
+        local function findMoonInBook()
+            moonBookIndex = nil
+            local GetSpellBookItemInfo = _G.GetSpellBookItemInfo
+            if type( GetSpellBookItemInfo ) ~= "function" then return end
+            for i = 1, 400 do
+                local ok, skillType, id = pcall( GetSpellBookItemInfo, i, "spell" )
+                if not ok or not skillType then break end
+                if skillType == "SPELL" and moonIDs[ id ] then moonBookIndex = i return end
+            end
+        end
+
+        local function moonStageFromBook()
+            local GetSpellLink = _G.GetSpellLink
+            if not moonBookIndex or type( GetSpellLink ) ~= "function" then return nil end
+            local ok, link = pcall( GetSpellLink, moonBookIndex, "spell" )
+            if not ok or type( link ) ~= "string" then return nil end
+            local id = tonumber( link:match( "spell:(%d+)" ) )
+            return id and moonIDs[ id ] or nil
+        end
+
+        RegisterEvent( "SPELLS_CHANGED", function () findMoonInBook() end )
+        RegisterEvent( "PLAYER_ENTERING_WORLD", function () findMoonInBook() end )
+
         ns.balanceResetPrecast = function()
+            if state.spec.balance then
+                if not moonBookIndex then findMoonInBook() end
+                local bookStage = moonStageFromBook()
+                if bookStage and bookStage > 1 then moonBookProven = true end
+                if bookStage and moonBookProven then real_moon_stage = bookStage end
+                -- Aufladungen über die gerade aktive Mond-ID abfragen (nur wenn der Client Overrides nachweislich liefert).
+                local curID = moonBookProven and stageIDs[ real_moon_stage ] or 202767
+                class.abilities.new_moon.elem.id = curID
+                class.abilities.half_moon.elem.id = curID
+                class.abilities.full_moon.elem.id = curID
+            end
             state.moon_stage = real_moon_stage
             -- Sternenregen ist ein Bodeneffekt ohne Spieler-Buff: aus dem letzten Cast ableiten.
             local sf = state.last_starfall or 0
@@ -796,7 +862,9 @@ if (select(2, UnitClass('player')) == 'DRUID') then
 
         addHandler( "lunar_strike", function ()
             shift( "moonkin_form" )
-            if buff.warrior_of_elune.up then removeStack( "warrior_of_elune" )
+            if buff.warrior_of_elune.up then
+                removeStack( "warrior_of_elune" )
+                if buff.warrior_of_elune.down then setCooldown( "warrior_of_elune", 45 ) end
             elseif buff.owlkin_frenzy.up then removeBuff( "owlkin_frenzy" ) end
             removeStack( "lunar_empowerment" )
         end )
@@ -851,6 +919,9 @@ if (select(2, UnitClass('player')) == 'DRUID') then
 
         local IsPlayerSpell = IsPlayerSpell
 
+        local moonKeys = { "new_moon", "half_moon", "full_moon", "moon_cd" }
+        local ipairs, rawget, rawset = ipairs, rawget, rawset
+
         local function addMoon( key, id, stage, cast, gainAP )
             addAbility( key, {
                 id = 202767,
@@ -865,7 +936,7 @@ if (select(2, UnitClass('player')) == 'DRUID') then
                 recharge = 15,
                 min_range = 0,
                 max_range = 40,
-                known = function () return spec.balance and IsPlayerSpell( 202767 ) end,
+                known = function () return spec.balance and ( IsPlayerSpell( 202767 ) or IsPlayerSpell( 202768 ) or IsPlayerSpell( 202771 ) or moonBookIndex ~= nil ) end,
                 usable = function () return moon_stage == stage end,
             }, id )
 
@@ -874,6 +945,26 @@ if (select(2, UnitClass('player')) == 'DRUID') then
             addHandler( key, function ()
                 shift( "moonkin_form" )
                 moon_stage = ( stage % 3 ) + 1
+                -- HekiliTauri 0.2.6: Alle Mondstufen teilen sich die Aufladungen (auch in der Vorhersage).
+                -- Nur Rohfelder lesen/schreiben: ein fehlendes Feld löst sonst eine Neuberechnung aus der Spiel-API aus,
+                -- die die vorhergesagten Werte überschreibt.
+                local src = cooldown[ key ]
+                local charge = rawget( src, "charge" )
+                if charge ~= nil then
+                    local rc = rawget( src, "recharge" ) or 15
+                    local nc = rawget( src, "next_charge" ) or 0
+                    local du = rawget( src, "duration" ) or 0
+                    local ex = rawget( src, "expires" ) or 0
+                    local rb = rawget( src, "recharge_began" ) or ( nc > 0 and ( nc - rc ) or query_time )
+                    rawset( src, "recharge_began", rb )
+                    for _, k in ipairs( moonKeys ) do
+                        if k ~= key then
+                            local c = cooldown[ k ]
+                            rawset( c, "charge", charge ); rawset( c, "next_charge", nc ); rawset( c, "recharge_began", rb )
+                            rawset( c, "recharge", rc ); rawset( c, "duration", du ); rawset( c, "expires", ex )
+                        end
+                    end
+                end
             end )
         end
 
@@ -940,6 +1031,7 @@ if (select(2, UnitClass('player')) == 'DRUID') then
             gcdType = "off",
             cooldown = 45,
             talent = "warrior_of_elune",
+            usable = function () return buff.warrior_of_elune.down end,
         } )
 
         addHandler( "warrior_of_elune", function ()
@@ -974,7 +1066,8 @@ if (select(2, UnitClass('player')) == 'DRUID') then
         } )
 
         addHandler( "fury_of_elune", function ()
-            applyBuff( "fury_of_elune", 8 )
+            -- HekiliTauri 0.2.6: Läuft, bis die Astralmacht leer ist (12 AP/s, Regenmodell zieht ab).
+            applyBuff( "fury_of_elune", max( 1, astral_power.current / 12 ) )
         end )
 
 

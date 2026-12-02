@@ -10,6 +10,14 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.6 (02.12.2026) – Gleichgewicht komplett nachgeprüft
+Geprüft: alle Listen Zeile für Zeile gegen SimC 7.3.5, alle Werte (Astralmacht, Abklingzeiten, Ladungen, Zauberzeiten, Laufzeiten, Item-/Talent-IDs) gegen die Spelldatenbank, 47 Szenarien mit der echten Empfehlungs-Engine.
+- Krieger von Elune: wurde erneut vorgeschlagen, solange der Buff noch aktiv war. Jetzt erst wieder nach der letzten Ladung; die Abklingzeit startet wie im Spiel erst dann.
+- Monde: Neu-, Halb- und Vollmond teilen sich jetzt auch in der Vorhersage (Symbole 2–4) die Aufladungen. Vorher konnten nach einem Neumond Halb- und Vollmond trotz leerer Ladungen angezeigt werden.
+- Monde: Die aktuelle Phase wird zusätzlich aus dem Zauberbuch gelesen (wie bei Ovale). Nach /reload oder Login stimmt die Phase dadurch sofort, nicht erst nach dem ersten Mond.
+- Segen von An'she: +2 Astralmacht alle 3 s fließen jetzt in die Vorhersage ein.
+- Furor von Elune: Abzug von 12 Astralmacht/s wird vorhergesagt; die Dauer richtet sich nach der vorhandenen Astralmacht.
+
 ### 0.2.5 (27.11.2026)
 - Elementar (Eisfuror): Sturmhüter-Aufladungen verfielen, weil Elementarschlag, Lavaeruption und Eisfuror den verstärkten Blitzschlag verdrängten. Neu steht der Blitzschlag direkt nach Flammenschock, sobald die Restzeit nur noch für die übrigen Ladungen plus einen GCD reicht (`buff.stormkeeper.remains < gcd * (buff.stormkeeper.stack + 1)`). Simuliert mit deinem Charakter: +0,4–0,6 %.
 
