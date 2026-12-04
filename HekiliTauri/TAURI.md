@@ -10,6 +10,18 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.7 (04.12.2026) – Hexenmeister komplett
+**Neu: Dämonologie und Zerstörung** (finale SimC-7.3.5-Listen, alle Werte gegen die Spelldatenbank geprüft).
+- Zerstörung: Seelensplitter-Bruchstücke (Verbrennen +0,2, Feuersbrunst/Schattenbrand +0,5, Dimensionsriss +0,3, Feuer und Schwefel je Ziel), Rückzug (2 Stapel, max. 4, −30 % Zauberzeit), Brüllende Flamme, Ausrottung, Chaos inkl. „Chaos auf Zweitziel aktiv“ (Symbol zeigt Zielwechsel), Herr der Flammen, Feuer und Flammen, T19-4er (3 Ladungen Feuersbrunst), Schattenbrand ersetzt Feuersbrunst.
+- Dämonologie: eigene Dämonen-Verfolgung über das Kampflog (Wildwichtel, Schreckenspirscher, Dunkler Blick, Verdammniswache/Höllenbestie, Grimoire) inkl. Dämonischer Ermächtigung – Anzahl, kürzeste Restdauer und „ohne Ermächtigung“ wie SimC; Hand von Gul'dan verbraucht bis zu 4 Splitter und beschwört die Wichtel nach der Flugzeit; Schattenhafte Inspiration, Dämonischer Ruf, Drohender Untergang, Verbesserte Pirscher, Implosion, Thal'kiels Verzehrung.
+- Dämonenzorn „nur in Bewegung“ greift jetzt wirklich nur in Bewegung (Hekili wertet `moving=1` sonst nicht aus).
+
+**Gebrechen – Fehler aus dem Original behoben:**
+- Instabiles Gebrechen: die Vorhersage legte beim 2. Zauber alle freien Slots auf einmal an; Aura 5 hatte einen Tippfehler.
+- Grimoire: Teufelsjäger wurde nie vorgeschlagen (Liste nannte „Teufelsjäger beschwören“).
+- Seelen ernten: zwei Zeilen konnten nie greifen (Rechnen mit wahr/falsch); Trank-Zeilen mit falschem Ausdruck.
+- Seelenernte-Aura-ID, Absolute Verderbnis (dauerhaft), Todesumarmung, Konkordanz, Gequälte Agonie, Herr der Flammen ergänzt.
+
 ### 0.2.6 (02.12.2026) – Gleichgewicht komplett nachgeprüft
 Geprüft: alle Listen Zeile für Zeile gegen SimC 7.3.5, alle Werte (Astralmacht, Abklingzeiten, Ladungen, Zauberzeiten, Laufzeiten, Item-/Talent-IDs) gegen die Spelldatenbank, 47 Szenarien mit der echten Empfehlungs-Engine.
 - Krieger von Elune: wurde erneut vorgeschlagen, solange der Buff noch aktiv war. Jetzt erst wieder nach der letzten Ladung; die Abklingzeit startet wie im Spiel erst dann.

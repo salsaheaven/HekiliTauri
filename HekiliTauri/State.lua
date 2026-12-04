@@ -182,6 +182,7 @@ state.trinket = {
     }
 }
 state.trinket.proc = state.trinket.stat
+state.trinket.stacking_proc = state.trinket.stacking_stat -- HekiliTauri 0.2.7: SimC-Name trinket.stacking_proc
 
 state.using_apl = setmetatable( {}, {
     __index = function( t, k )
