@@ -10,6 +10,11 @@ Fork von Hekili 7.3.5.24 für den Legion-Privatserver Tauri (Patch 7.3.5).
 
 ## Änderungen
 
+### 0.2.8 (05.12.2026) – Einheitliche Anzeigen
+- Alle Schadens-Spezialisierungen (plus Schutz-Paladin und Rachsucht) nutzen jetzt dasselbe Layout: Hauptzeile mit 4 Symbolen (erstes groß, 50 px) mittig unten, AOE-Anzeige als einzelnes Symbol (40 px) links daneben. Vorher hatte jede Spezialisierung eigene, uneinheitliche Voreinstellungen aus dem Original (z. B. Treffsicherheit zwei gleich große Viererzeilen).
+- Das Layout wird beim ersten Einloggen nach dem Update einmalig auch in bereits gespeicherte Anzeigen übernommen (Position, Größe, Symbolanzahl, Schrift). Danach bleiben eigene Änderungen erhalten. Wächter und Braumeister (mit Defensiv-Anzeige) bleiben unverändert.
+- Jäger: Salve löst keinen globalen Cooldown mehr aus (laut Spelldaten off-GCD), ihre 1,5 s Abklingzeit ist nicht mehr fälschlich tempoabhängig.
+
 ### 0.2.7 (04.12.2026) – Hexenmeister komplett
 **Neu: Dämonologie und Zerstörung** (finale SimC-7.3.5-Listen, alle Werte gegen die Spelldatenbank geprüft).
 - Zerstörung: Seelensplitter-Bruchstücke (Verbrennen +0,2, Feuersbrunst/Schattenbrand +0,5, Dimensionsriss +0,3, Feuer und Schwefel je Ziel), Rückzug (2 Stapel, max. 4, −30 % Zauberzeit), Brüllende Flamme, Ausrottung, Chaos inkl. „Chaos auf Zweitziel aktiv“ (Symbol zeigt Zielwechsel), Herr der Flammen, Feuer und Flammen, T19-4er (3 Ladungen Feuersbrunst), Schattenbrand ersetzt Feuersbrunst.
@@ -83,5 +88,5 @@ Geprüft: alle Listen Zeile für Zeile gegen SimC 7.3.5, alle Werte (Astralmacht
 
 ## Bekannte Lücken (noch nicht enthalten)
 - Magier, Priester: komplett
-- Schurke Meucheln/Gesetzlosigkeit, Hexenmeister Dämonologie/Zerstörung, Todesritter Blut
+- Schurke Meucheln/Gesetzlosigkeit, Todesritter Blut
 - Heiler (Hekili unterstützt grundsätzlich keine Heilspecs)

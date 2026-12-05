@@ -1444,6 +1444,17 @@ ns.storeDefault = function( name, category, version, import )
 end
 
 
+-- HekiliTauri 0.2.8: Layout-Felder, die beim Update auf das einheitliche Layout gesetzt werden.
+ns.tauriLayoutVersion = 20261205.1
+ns.tauriLayoutKeys = {
+    "x", "y", "rel", "numIcons", "primaryIconSize", "queuedIconSize", "iconSpacing", "iconZoom", "queueDirection", "queueAlignment",
+    "font", "primaryFontSize", "queuedFontSize", "kbFont", "kbFontSize", "kbFontStyle", "kbAnchor", "xOffsetKBs", "yOffsetKBs",
+    "targetFont", "targetFontSize", "targetFontStyle", "targetAnchor", "xOffsetTargets", "yOffsetTargets",
+    "captionFont", "captionFontSize", "captionFontStyle", "captionAnchor", "captionAlign", "xOffsetCaptions", "yOffsetCaptions",
+    "indicatorAnchor", "xOffsetIndicators", "yOffsetIndicators", "showKeybindings", "queuedKBs", "showIndicators", "queuedIndicators",
+    "showTargets", "showCaptions", "queuedCaptions"
+}
+
 ns.restoreDefaults = function( category, purge )
 
     local profile = Hekili.DB.profile
@@ -1547,6 +1558,13 @@ ns.restoreDefaults = function( category, purge )
                         
                         if index then
                             local existing = profile.displays[ index ]
+
+                            -- HekiliTauri 0.2.8: einheitliches Anzeige-Layout einmalig auch in gespeicherte Displays übernehmen.
+                            if ( existing.Release or 0 ) < ns.tauriLayoutVersion and default.version >= ns.tauriLayoutVersion then
+                                for _, setting in ipairs( ns.tauriLayoutKeys ) do
+                                    if import[ setting ] ~= nil then existing[ setting ] = import[ setting ] end
+                                end
+                            end
 
                             -- Overwrite only what wasn't customized.
                             for setting, value in pairs( import ) do
