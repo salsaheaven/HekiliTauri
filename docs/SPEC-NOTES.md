@@ -34,6 +34,32 @@
 
 Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), `demo.lua` (53), `affli.lua` (12).
 
+## Mage (0.3.0) – `Classes/Mage.lua` (new module)
+
+- Resources `mana` and `arcane_charges`. Mana costs are fractions (Hekili treats 0 < cost < 1 as % of max mana).
+- **Arcane:** Arcane Blast cost = base × (1 + 1.25 × charges) (spell 36032 effect 5), base read live via `GetSpellPowerCost(30451)` and divided by the live charge factor; Arcane Power −30 % cost (12042 effect 2). Arcane Orb grants 1 charge + 1 per target, Charged Up 4, Barrage consumes all.
+- **Burn phase:** SimC controls it with `start_burn_phase`/`stop_burn_phase` actions, which Hekili cannot execute. HekiliTauri derives it: the burn starts with Rune of Power, Mark of Aluneth (only if Arcane Power is ready, ≤ 1.5 s) or Arcane Power, and ends with Evocation (combat log + prediction handlers). `burn_phase`, `burn_phase_duration`, `average_burn_length` (measured) and `arcane_time_until_burn` (SimC `variables` list with op=max/op=reset) are state expressions.
+- **Fire:** `fire_crit(guaranteed)` advances Heating Up → Hot Streak for guaranteed crits (Fire Blast, Phoenix's Flames, Dragon's Breath with Darckli's/Alexstrasza's Fury, Scorch with Koralon's below 30 %) and for everything during Combustion. Normal crits are random and not predicted. `firestarter.active` = talent and target health > 90 % (205026 effect 1).
+- **Frost:** Frostbolt adds an Icicle, Glacial Spike needs 5, Flurry with Brain Freeze applies Winter's Chill, Ebonbolt grants Brain Freeze, Frozen Orb grants at least one Fingers of Frost stack. Water Elemental/Water Jet only without Lonely Winter.
+- List adjustments (documented in the header of `tools/simc/T21_Mage_*_tauri.simc`): `strict_sequence` and `cancel_buff` lines removed (unsupported), `buff.arcane_charge.*` → `arcane_charges.*`, `variable.arcane_missiles_procs` compared with `> 0` (Lua: 0 is true), Ice Floes only `moving`. Counterspell, Time Warp and Blink are disabled in the lists (interrupt/raid decisions).
+- Tests: `tools/scen/mage.lua` (40).
+
+## Shadow Priest (0.3.0) – `Classes/Priest.lua` (new module)
+
+- Resource `insanity`. Gains: Mind Blast 15, Mind Flay 3 per 0.75 s tick (predicted as 2 ticks per GCD because the channel is re-evaluated), SW:P 4, VT 6, Void Bolt 16, SW:Death 15 (30 with Reaper of Souls), SW:Void 25, Shadow Crash 20; Fortress of the Mind +20 % on Mind Blast/Flay, Surrender to Madness +100 %.
+- **Voidform drain** (sc_priest.cpp `insanity_drain_per_second`): `6 + (drain_stacks − 1) × 2/3` per second; drain stacks rise by 1 per second and pause during Dispersion/Void Torrent (tracked via the combat log). Regen model `voidform_drain` (−drain every 0.5 s, stops at 0). Expressions: `insanity_drain_stacks`, `current_insanity_drain`.
+- Void Eruption is usable at max insanity (100) or 65 with Legacy of the Void and does not consume insanity; afterwards Void Bolt is ready after 1.5 s × haste (4.5 s cooldown − 3 s). Void Bolt extends SW:P and VT by 3 s.
+- SimC precombat variables with `op=max`/`op=min` and the `check` list are not supported by Hekili: `haste_eval` and `s2mcheck` are computed in Lua (`priest_haste_eval`, `priest_s2mcheck`, with `raw_haste_pct`, `actors_fight_time_mod`, `nonexecute_actors_pct`); the other precombat variables are hoisted into the default list. Sephuz lines (Silence/Mind Bomb) are disabled, the movement term of the Mindbender line was removed.
+- Tests: `tools/scen/shadow.lua` (21).
+
+## Rogue – Assassination and Outlaw (0.3.0) – block at the end of `Classes/Rogue.lua`
+
+- GCD 1 s for all rogues, 0.8 s under Adrenaline Rush (13750 effect 3). The shared `comboSpender` hook now calls `ns.rogueFinisherEffects` for non-Subtlety specs.
+- **Assassination:** Rupture duration 4 × (1 + CP) (also used for `refreshable`), Envenom 1 + CP s, Garrote has no cooldown during Subterfuge. Snapshots via the combat log: Rupture from stealth with Nightstalker ×1.5, Garrote with Subterfuge ×2.25 (115192 effect 2). Exsanguinate: remaining bleed duration × 0.4 (200806: 150 % faster) and marks the bleeds as `exsanguinated` until reapplied. Venomous Wounds as regen models (7 energy per bleed tick on a poisoned target), Urge to Kill (+60 energy, then 15 per 0.5 s).
+- **Outlaw:** `roll_the_bones` is a pseudo aura (ID −193316) = longest of the six RtB buffs; `rtb_buffs` counts them (0 with Slice and Dice, like SimC). A predicted roll removes the old buffs (the new ones are random). `buff.slice_and_dice.improved` = SnD applied right after Loaded Dice was consumed. Restless Blades: finishers reduce Adrenaline Rush, Between the Eyes, Sprint, Vanish, Grappling Hook, Cannonball Barrage, Killing Spree, Marked for Death and Death from Above by 0.5 s per CP (+1 s with True Bearing). Blade Flurry is a toggle (`cancel_buff` lines became `blade_flurry`).
+- SimC boolean arithmetic (`1+(mantle_duration>=0.2)`, `3+!talent.x.enabled`, `2*(cooldown.x.remains<2)` …) was rewritten into equivalent logic in `tools/simc/T21_Rogue_*_tauri.simc` because Lua cannot add booleans.
+- Tests: `tools/scen/assa.lua` (21), `tools/scen/outlaw.lua` (24).
+
 ## Shaman
 
 - **Elemental:** final SimC 7.3.5 lists (T21). Tauri adjustments from simulation and combat logs:

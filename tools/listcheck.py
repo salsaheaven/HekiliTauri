@@ -7,7 +7,7 @@ SIMC_BIN=_po.environ.get("SIMC",_po.path.join(_REPO,"..","simc","engine","simc")
 import sys,re,json,subprocess,glob,os,lupa.lua51 as L
 root,keydir,out=sys.argv[1:4]
 SPECS={"DeathKnight":{250,251,252},"DemonHunter":{577,581},"Druid":{102,103,104,105},"Hunter":{253,254,255},"Monk":{268,269,270},"Paladin":{65,66,70},"Rogue":{259,260,261},"Shaman":{262,263,264},"Warlock":{265,266,267},"Warrior":{71,72,73}}
-CLS={"DeathKnight":"DEATHKNIGHT","DemonHunter":"DEMONHUNTER","Druid":"DRUID","Hunter":"HUNTER","Monk":"MONK","Paladin":"PALADIN","Rogue":"ROGUE","Shaman":"SHAMAN","Warlock":"WARLOCK","Warrior":"WARRIOR"}
+CLS={"DeathKnight":"DEATHKNIGHT","DemonHunter":"DEMONHUNTER","Druid":"DRUID","Hunter":"HUNTER","Mage":"MAGE","Monk":"MONK","Paladin":"PALADIN","Priest":"PRIEST","Rogue":"ROGUE","Shaman":"SHAMAN","Warlock":"WARLOCK","Warrior":"WARRIOR"}
 lua=L.LuaRuntime()
 src=open(root+"Scripts.lua",encoding='utf-8',errors='replace').read().split("\n")
 lua.execute("function string.trim(s) return (s:gsub('^%s+',''):gsub('%s+$','')) end ns={class={},scripts={},state={}} Hekili={} format=string.format\nlocal ns=ns\n"+"\n".join(src[10:151])+"\n__S=SimToLua")

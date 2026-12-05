@@ -71,6 +71,15 @@ According to `HekiliTauri.toc`: `embeds.xml` (libs) → `TauriCheck.lua` → `He
 23. Combat log (ADVANCED): `SPELL_*`: 9 spellId, 10 name, 12–24 advanced block (19 current resource), damage from 25, crit 31. `SWING_DAMAGE` has no spell block: amount 22, crit 28.
 24. ElvUI (Legion 10.73) names its action buttons differently (`ElvUI_Bar<b>Button<i>`, current slot in `btn._state_action`); bar 6 uses `ELVUIBAR6BUTTON`. The original only knew the Blizzard names.
 
+### SimC → Lua semantics (0.3.0)
+25. **Booleans are not numbers in Lua.** SimC adds booleans (`1+buff.x.up`, `3+!talent.y.enabled`); Lua raises an error, which Hekili turns into "condition false". Rewrite such terms with `i_up`/`i_enabled` or into equivalent logic.
+26. **0 is true in Lua.** A bare number as a condition (`if=variable.procs`, `|artifact.x.rank`) is always true. Compare explicitly (`> 0`) or use `.enabled`.
+27. **The importer turns `.react` into `.up`** in assignments (`variable,value=buff.x.react` becomes a boolean) – use `.stack`. In arithmetic it writes `buff.x.i_enabled` (supported since 0.3.0 as an alias of `i_up`).
+28. **No commas in expressions:** `,` separates SimC options, so `max(a,b)` is cut off. Compute such values in Lua (`addMetaFunction`). `op=max/min/add/reset` for variables is not supported either.
+29. **Handlers run in `setfenv(state)`:** besides WoW API functions, Lua globals like `ipairs`/`pairs` are not available there (the state returns the key as a string). Capture them as upvalues at the top of the module.
+30. **Charge mocks:** an ability with 0 charges also needs a `GetSpellCooldown` entry in tests, otherwise it looks ready.
+31. **New class modules** need an entry in `HekiliTauri.toc`, the markers `-- HekiliTauri: action lists` and `-- HekiliTauri: displays` inside the class block (used by `build.py` and `clonedisplay.py` with `SRC=`), and an entry in `tools/listcheck.py` (`CLS`) and `tools/scripttest.lua` (spec keys).
+
 ## 5. Known bugs in the original, deliberately unchanged
 
 - `State.lua` mt_cooldowns: `t[k].charge = charge or 1` (undefined variable) → on the very first read of a charge entry per session there is 1 charge once. A naive fix runs into a nil error at full charges.

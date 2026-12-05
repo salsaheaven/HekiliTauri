@@ -18,7 +18,7 @@ r=$(REALLIBS=1 python3 inittest_loadtest.py SHAMAN oninit.lua 2>&1 | grep -E 'On
 expect "$(echo "$r" | grep -c true)" "1" "OnInitialize"
 
 step "3. Load all class modules + export runtime keys"
-for c in DEATHKNIGHT DEMONHUNTER DRUID HUNTER MONK PALADIN ROGUE SHAMAN WARLOCK WARRIOR; do
+for c in DEATHKNIGHT DEMONHUNTER DRUID HUNTER MAGE MONK PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR; do
   r=$(KEYOUT=$K/keys_$c.json python3 loadtest.py $c noop.lua export 2>&1 | grep -c "INIT OK"); expect "$r" "1" "Init $c"
 done
 
@@ -48,8 +48,13 @@ for x in "destro 23" "destro_mech 26" "demo 53" "affli 12"; do
   expect "$(python3 loadtest.py WARLOCK /tmp/hekilitauri_wl.lua 2>&1 | grep -c ^PASS)" "$2" "Warlock $1"
 done
 
+for x in "ROGUE assa 21" "ROGUE outlaw 24" "PRIEST shadow 21" "MAGE mage 40"; do
+  set -- $x; cat scen/gen_harness.lua scen/$2.lua > /tmp/hekilitauri_gen.lua
+  expect "$(python3 loadtest.py $1 /tmp/hekilitauri_gen.lua 2>&1 | grep -c ^PASS)" "$3" "$2 scenarios"
+done
+
 step "8. Evaluate every condition of every checked spec in the mock (0 errors expected)"
-for p in DRUID:102 DRUID:103 DRUID:104 SHAMAN:262 SHAMAN:263 HUNTER:253 HUNTER:254 HUNTER:255 WARLOCK:265 WARLOCK:266 WARLOCK:267; do
+for p in DRUID:102 DRUID:103 DRUID:104 SHAMAN:262 SHAMAN:263 HUNTER:253 HUNTER:254 HUNTER:255 WARLOCK:265 WARLOCK:266 WARLOCK:267 ROGUE:259 ROGUE:260 ROGUE:261 PRIEST:258 MAGE:62 MAGE:63 MAGE:64; do
   r=$(SPEC=${p##*:} python3 loadtest.py ${p%%:*} scripttest.lua 2>&1 | grep ^Spec); echo "  $r"
   expect "$(echo "$r" | grep -c ' 0 Kompilierfehler, 0 Laufzeitfehler')" "1" "scripttest ${p}"
 done

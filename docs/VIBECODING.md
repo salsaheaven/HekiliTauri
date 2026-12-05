@@ -49,10 +49,10 @@ Task: <your task>
 ### 4.2 Adding a new specialization (how Balance and Demonology/Destruction were built)
 1. Take the final SimC list: `simc/profiles/Tier21/T21_<Class>_<Spec>.simc` (branch `legion-dev`). Hoist precombat variables with `tools/hoistvars.py`.
 2. Collect every ability, aura, talent, artifact trait and set bonus of the list and back it with `simc spell_query` (IDs, cost, cooldown, duration, charges, GCD).
-3. Add a clearly marked block to the class module (`Classes/<Class>.lua`): `addTalent`, `addTrait` (with ID!), `addAura`, `addAbility` + `addHandler` (what does the ability change in the state?), if needed `addResource` + entry in `Constants.lua`, regen models, extend hooks (don't overwrite them).
+3. For a class without a module, create `Classes/<Class>.lua` (see `Classes/Priest.lua` as a compact template, ARCHITECTURE pitfall 31). Add a clearly marked block to the class module (`Classes/<Class>.lua`): `addTalent`, `addTrait` (with ID!), `addAura`, `addAbility` + `addHandler` (what does the ability change in the state?), if needed `addResource` + entry in `Constants.lua`, regen models, extend hooks (don't overwrite them).
 4. Import the list: `tools/build.py` (fixes `spell_targets`, aliases, disabled abilities). Clone displays: `tools/clonedisplay.py`.
 5. Check: `listcheck.py` (no unknown keys), `varcheck.py`, `scripttest.lua` with `SPEC=<id>` (0 errors).
-6. Write scenario tests with the real engine (template `tools/scen/wl_harness.lua`): play through typical situations and check that the recommendation follows the SimC priority.
+6. Write scenario tests with the real engine (template `tools/scen/gen_harness.lua` + e.g. `tools/scen/outlaw.lua`): play through typical situations and check that the recommendation follows the SimC priority. Walk the APL by hand for each expectation – a failing test is just as often a wrong expectation as a bug.
 7. Optional: simulate variants before deviating from SimC.
 
 ### 4.3 Updating or improving a list

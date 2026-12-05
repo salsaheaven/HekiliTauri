@@ -6,7 +6,7 @@ local ok,e=pcall(ns.restoreDefaults,'actionLists') out[#out+1]="restoreDefaults:
 local n=0 for _ in ipairs(Hekili.DB.profile.actionLists) do n=n+1 end out[#out+1]="Listen geladen: "..n
 ok,e=pcall(ns.loadScripts) out[#out+1]="loadScripts: "..tostring(ok).." "..tostring(e)
 for k in pairs(st.spec) do st.spec[k]=nil end
-local keys={[250]="blood",[251]="frost",[252]="unholy",[577]="havoc",[581]="vengeance",[102]="balance",[103]="feral",[104]="guardian",[105]="restoration",[253]="beast_mastery",[254]="marksmanship",[255]="survival",[268]="brewmaster",[269]="windwalker",[270]="mistweaver",[65]="holy",[66]="protection",[70]="retribution",[259]="assassination",[260]="outlaw",[261]="subtlety",[262]="elemental",[263]="enhancement",[264]="restoration",[265]="affliction",[266]="demonology",[267]="destruction",[71]="arms",[72]="fury",[73]="protection"}
+local keys={[250]="blood",[251]="frost",[252]="unholy",[577]="havoc",[581]="vengeance",[102]="balance",[103]="feral",[104]="guardian",[105]="restoration",[253]="beast_mastery",[254]="marksmanship",[255]="survival",[268]="brewmaster",[269]="windwalker",[270]="mistweaver",[65]="holy",[66]="protection",[70]="retribution",[259]="assassination",[260]="outlaw",[261]="subtlety",[262]="elemental",[263]="enhancement",[264]="restoration",[62]="arcane",[63]="fire",[64]="frost",[256]="discipline",[257]="holy",[258]="shadow",[265]="affliction",[266]="demonology",[267]="destruction",[71]="arms",[72]="fury",[73]="protection"}
 st.spec.id=SPEC st.spec.key=keys[SPEC] st.spec[keys[SPEC]]=true
 pcall(ns.callHook,'specializationChanged')
 ok,e=pcall(st.reset) out[#out+1]="state.reset: "..tostring(ok).." "..tostring(e)

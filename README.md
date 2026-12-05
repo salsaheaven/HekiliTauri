@@ -1,7 +1,7 @@
 # HekiliTauri
 
 **Rotation helper for World of Warcraft Legion 7.3.5 – adapted for the private server Tauri.**
-A fork of [Hekili](https://github.com/Hekili/hekili) 7.3.5.24 (the last Legion release, May 2018) with updated action lists, new specializations and many bug fixes.
+A fork of [Hekili](https://github.com/Hekili/hekili) 7.3.5.24 (the last Legion release, May 2018) with updated action lists, every DPS specialization of Legion and many bug fixes.
 
 The addon shows you in real time which ability to press next. It is based on the SimulationCraft priority lists, evaluated against your actual game state (resources, buffs, cooldowns, number of enemies).
 
@@ -47,6 +47,9 @@ The addon shows you in real time which ability to press next. It is based on the
 | Warlock | Demonology | **new in the fork** (incl. demon tracking) | SimC 7.3.5 final |
 | Warlock | Destruction | **new in the fork** | SimC 7.3.5 final |
 | Hunter | Beast Mastery, Marksmanship, Survival | verified, Volley fix | original (final 7.3.5 lists) |
+| Mage | Arcane, Fire, Frost | **new in the fork** | SimC 7.3.5 final |
+| Priest | Shadow | **new in the fork** (Voidform insanity drain like SimC) | SimC 7.3.5 final |
+| Rogue | Assassination, Outlaw | **new in the fork** | SimC 7.3.5 final |
 | Shaman | Elemental | updated + improvements from simulation/combat logs | SimC 7.3.5 final, adjusted |
 | Shaman | Enhancement | verified, Doom Winds fix | original (final 7.3.5 list) |
 | Death Knight | Frost, Unholy | taken over from the original | original |
@@ -56,7 +59,7 @@ The addon shows you in real time which ability to press next. It is based on the
 | Rogue | Subtlety | taken over from the original | original |
 | Warrior | Arms, Fury, Protection | taken over from the original | original |
 
-**Still missing:** Mage, Priest (entirely), Rogue Assassination/Outlaw, Death Knight Blood. Hekili does not support healers at all.
+**Still missing:** Death Knight Blood (tank). Hekili does not support healers at all.
 
 "Verified" means: list compared line by line with the final SimulationCraft list, values checked against the spell database, automated tests in place. Details: [HekiliTauri/TEST-REPORT.md](HekiliTauri/TEST-REPORT.md).
 
@@ -64,7 +67,7 @@ The addon shows you in real time which ability to press next. It is based on the
 
 Short version (complete list in [CHANGELOG.md](CHANGELOG.md)):
 
-- **New specs:** Balance, Demonology, Destruction.
+- **New specs:** Balance, Demonology, Destruction, Arcane, Fire, Frost, Shadow, Assassination, Outlaw.
 - **Current lists:** Elemental and Guardian raised to the final SimC 7.3.5 list (the original was partly at 7.3.0).
 - **Bug fixes in the original code:** among others, Doom Winds wrongly generated Maelstrom, Unstable Affliction filled all slots at once, wrong aura IDs, the `spell_targets` import bug, keybindings for action slots 73–120 were shifted, ElvUI bars were not detected, Volley (Hunter) wrongly triggered a GCD.
 - **Unified displays** for all damage specs.
@@ -78,7 +81,7 @@ This project was built entirely with AI assistance ("vibecoding"): a human plays
 |---|---|
 | [docs/VIBECODING.md](docs/VIBECODING.md) | **Start here.** Workflow, golden rules, recipes (new spec, bug report, updating a list), prompt template |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How Hekili 7.3.5 works internally, data formats, hard-won pitfalls |
-| [docs/SPEC-NOTES.md](docs/SPEC-NOTES.md) | Technical details of new/changed specs (Balance, Warlock, Elemental, displays) |
+| [docs/SPEC-NOTES.md](docs/SPEC-NOTES.md) | Technical details of new/changed specs (Balance, Warlock, Mage, Shadow, Rogue, Elemental, displays) |
 | [docs/TOOLS.md](docs/TOOLS.md) | All scripts in `tools/`, the test environment, SimulationCraft |
 
 Quick start:
@@ -86,7 +89,7 @@ Quick start:
 ```bash
 git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
 bash tools/setup.sh          # installs lupa (Lua in Python)
-bash tools/regress.sh        # full regression run, expected: 39 OK, 0 FAIL
+bash tools/regress.sh        # full regression run, expected: 52 OK, 0 FAIL
 ```
 
 ## Repository layout

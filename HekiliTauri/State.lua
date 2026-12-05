@@ -1306,6 +1306,16 @@ local mt_state = {
         elseif k == 'refreshable' then
             if app then return app.remains < 0.3 * app.duration end
             return false
+
+        elseif k == 'pmultiplier' then
+            -- HekiliTauri 0.3.0: SimC "pmultiplier" ohne Präfix (Schurke)
+            if app then return app.pmultiplier or 1 end
+            return 1
+
+        elseif k == 'exsanguinated' then
+            -- HekiliTauri 0.3.0: SimC "exsanguinated" ohne Präfix (Meucheln)
+            if app then return app.exsanguinated or false end
+            return false
             
         elseif k == 'ticking' then
             if app then return app.up end
@@ -2361,7 +2371,7 @@ local mt_default_buff = {
         elseif k == 'up' or k == 'ticking' then
             return t.count > 0 and t.expires >= state.query_time
 
-        elseif k == 'i_up' then
+        elseif k == 'i_up' or k == 'i_enabled' then -- HekiliTauri 0.3.0: Hekilis Importer schreibt buff.x.i_enabled statt i_up
             return ( t.count > 0 and t.expires >= state.query_time ) and 1 or 0
             
         elseif k == 'down' then
@@ -2376,6 +2386,11 @@ local mt_default_buff = {
             
         elseif k == 'refreshable' then
             return t.remains < 0.3 * t.duration
+
+        elseif k == 'improved' then
+            -- HekiliTauri 0.3.0: z. B. buff.slice_and_dice.improved (Gesetzlosigkeit)
+            local f = state.improved_check
+            return f and f( t.key ) or false
             
         elseif k == 'cooldown_remains' then
             return state.cooldown[ t.key ] and state.cooldown[ t.key ].remains or 0
@@ -2510,7 +2525,8 @@ ns.metatables.mt_buffs = mt_buffs
 
 -- The empty glyph table.
 local null_glyph = {
-    enabled = false
+    enabled = false,
+    i_enabled = 0 -- HekiliTauri 0.3.0: nicht registrierte Talente in Rechnungen (talent.x.i_enabled) liefern 0 statt Fehler
 }
 ns.metatables.null_glyph = null_glyph
 
@@ -2539,6 +2555,8 @@ local mt_default_trait = {
     __index = function( t, k )
         if k == 'enabled' then
             return t.rank and t.rank > 0
+        elseif k == 'i_enabled' then -- HekiliTauri 0.3.0: artifact.x.enabled in Rechnungen
+            return ( t.rank and t.rank > 0 ) and 1 or 0
         elseif k == 'disabled' then
             return not t.rank or t.rank == 0
         end
@@ -2558,7 +2576,7 @@ local mt_artifact_traits = {
 }
 
 setmetatable( state.artifact, mt_artifact_traits )
-state.artifact.no_trait = { rank = 0 }
+state.artifact.no_trait = setmetatable( { rank = 0 }, mt_default_trait ) -- HekiliTauri 0.3.0: enabled/i_enabled auch für fehlende Traits
 -- rawset( state.artifact, no_trait, setmetatable( {}, mt_default_trait ) )
 
 
@@ -2771,7 +2789,7 @@ local mt_default_debuff = {
             return ( t.count > 0 and t.expires >= state.query_time )
 
 
-        elseif k == 'i_up' then
+        elseif k == 'i_up' or k == 'i_enabled' then -- HekiliTauri 0.3.0: Hekilis Importer schreibt buff.x.i_enabled statt i_up
             return ( t.count > 0 and t.expires >= state.query_time ) and 1 or 0
 
         elseif k == 'down' then
@@ -2804,6 +2822,11 @@ local mt_default_debuff = {
         elseif k == 'pmultiplier' then
             -- Persistent modifier, used by Druids.
             return ns.getModifier( class_aura.id, state.target.unit )
+
+        elseif k == 'exsanguinated' then
+            -- HekiliTauri 0.3.0: vom Klassenmodul geliefert (Meucheln)
+            local f = state.exsanguinated_check
+            return f and f( t.key ) or false
             
         elseif k == 'ticking' then
             return t.up

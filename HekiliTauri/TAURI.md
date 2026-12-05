@@ -10,6 +10,21 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.0 (2026-12-06) – All missing DPS specs
+**New: Mage (Arcane, Fire, Frost), Shadow Priest, Rogue Assassination and Outlaw** – final SimC 7.3.5 lists, every value checked against the SimC spell database, scenario tests with the real recommendation engine.
+- **Arcane:** Arcane Charges as a resource (Arcane Blast +125 % cost per charge, read live from the client), Arcane Missiles procs, Presence of Mind, Arcane Power (−30 % cost), Charged Up, Mark of Aluneth. SimC's burn phase (`start_burn_phase`/`stop_burn_phase`) is derived from the game: it starts with Rune of Power/Mark of Aluneth/Arcane Power while Arcane Power is ready and ends with Evocation; the average burn length is measured.
+- **Fire:** Heating Up → Hot Streak from guaranteed crits (Fire Blast, Phoenix's Flames, everything during Combustion), instant Pyroblast/Flamestrike with Hot Streak, Fire Blast charges (Flame On), Firestarter (target above 90 %), Combustion and Rune of Power phases.
+- **Frost:** Icicles, Fingers of Frost, Brain Freeze → Flurry → Winter's Chill, Ebonbolt, Glacial Spike (5 Icicles), Frozen Orb, Blizzard (Zann'esu Journey), Water Elemental/Water Jet (not with Lonely Winter).
+- **Shadow:** Insanity with Voidform drain exactly as SimC (6 + 2/3 per drain stack per second, paused during Dispersion/Void Torrent), Void Eruption at 100 insanity (65 with Legacy of the Void), Void Bolt (extends SW:P/VT by 3 s), Shadow Word: Death (2 charges, 20 %/35 % with Reaper of Souls), Mind Flay as a channel, Surrender to Madness helpers (`s2mcheck`).
+- **Assassination:** Envenom/Rupture by combo points, Garrote without cooldown during Subterfuge, Exsanguinate (bleeds run out 150 % faster) including "exsanguinated" bleeds from the combat log, snapshots (`pmultiplier`: Nightstalker Rupture ×1.5, Subterfuge Garrote ×2.25), Venomous Wounds energy, Vendetta with Urge to Kill, Toxic Blade, Kingsbane, Elaborate Planning.
+- **Outlaw:** Roll the Bones (pseudo aura = longest of the six buffs, `rtb_buffs`, Loaded Dice reroll), Slice and Dice incl. "improved" (Loaded Dice), Restless Blades (−0.5 s per combo point, −1.5 s with True Bearing), Broadsides/Quick Draw combo points, Opportunity (free Pistol Shot), Blade Flurry as a toggle, Adrenaline Rush (0.8 s GCD), Curse of the Dreadblades, Hidden Blade.
+
+**Engine fixes (affect all classes):**
+- Hekili's SimC importer writes `buff.x.i_enabled` for buffs/debuffs used in arithmetic (should be `i_up`), and `artifact.x.i_enabled` was not defined – both now work instead of silently making the line false.
+- Unregistered talents in arithmetic (`talent.x.i_enabled`) now return 0 instead of an error.
+- Bare `pmultiplier`/`exsanguinated` in action lines and `buff.x.improved` are supported.
+- Subtlety (original bug): Shadow Focus checked a misspelled `shadow_deance` buff and never applied during Shadow Dance.
+
 ### 0.2.8 (2026-12-05) – Unified displays
 - All damage specializations (plus Protection Paladin and Vengeance) now share one layout: main row with 4 icons (first one large, 50 px) at the bottom centre, AOE display as a single icon (40 px) to its left. Before, every spec had its own inconsistent defaults from the original (e.g. Marksmanship showed two equally sized rows of four).
 - The layout is applied once to already saved displays on the first login after the update (position, size, icon count, font). Your own changes afterwards are kept. Guardian and Brewmaster (which have a defensives display) are unchanged.
@@ -87,6 +102,5 @@ Checked: every list line by line against SimC 7.3.5, every value (Astral Power, 
 - `raid_event` conditions removed (they don't exist in game), `spell_targets.X` correctly converted to `active_enemies` (bug fix compared to the built-in importer).
 
 ## Known gaps (not included yet)
-- Mage, Priest: entirely
-- Rogue Assassination/Outlaw, Death Knight Blood
+- Death Knight Blood (tank)
 - Healers (Hekili does not support healing specs at all)

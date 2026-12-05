@@ -48,7 +48,12 @@ for key,full in nmap.items():
     if n==0:
         # append new list after last storeDefault actionLists for this file
         idx=src.rfind("storeDefault( [[")
-        end=src.find("\n",src.find("]] )",idx))
+        if idx<0:
+            # brand-new class module: insert after the marker line "-- HekiliTauri: action lists"
+            idx=src.find("-- HekiliTauri: action lists"); assert idx>=0, "marker '-- HekiliTauri: action lists' missing"
+            end=src.find("\n",idx)
+        else:
+            end=src.find("\n",src.find("]] )",idx))
         src=src[:end+1]+f"\n    storeDefault( [[{full}]], 'actionLists', {ver}, [[{enc}]] )\n"+src[end+1:]
         report.append(f"ADDED {full} ({len(acts)} actions)")
     else: report.append(f"UPDATED {full} ({len(acts)} actions)")

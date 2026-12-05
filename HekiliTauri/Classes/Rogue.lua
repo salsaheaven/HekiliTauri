@@ -160,7 +160,7 @@ if (select(2, UnitClass('player')) == 'ROGUE') then
         --[[ Shadow Focus: Abilities cost 25% less Energy while Stealth or Shadow Dance is active. ]]
         addTalent( "shadow_focus", 108209 ) -- 22333
             local function shadow_focus( x )
-                if buff.stealth.up or buff.shadow_deance.up then
+                if buff.stealth.up or buff.shadow_dance.up then
                     return x * 0.75
                 end
                 return x
@@ -401,6 +401,9 @@ if (select(2, UnitClass('player')) == 'ROGUE') then
             end
 
             state.debuff.nightblade.pmultiplier = nil
+
+            -- HekiliTauri 0.3.0
+            if ns.rogueResetPrecast then ns.rogueResetPrecast() end
         end )
 
 
@@ -469,6 +472,14 @@ if (select(2, UnitClass('player')) == 'ROGUE') then
 
             local function comboSpender( amt, resource )
                 if resource == 'combo_points' then
+                    -- HekiliTauri 0.3.0: Finisher-Effekte für Meucheln/Gesetzlosigkeit, Alacrity für alle Specs
+                    if amt > 0 and not state.spec.subtlety then
+                        if ns.rogueFinisherEffects then ns.rogueFinisherEffects( amt ) end
+                        if state.talent.alacrity.enabled and amt >= 5 then
+                            state.addStack( "alacrity", 20, 1 )
+                        end
+                    end
+
                     if state.spec.subtlety then
                         if amt > 0 then
                             state.gain( 6 * amt, "energy" )
@@ -1345,6 +1356,670 @@ if (select(2, UnitClass('player')) == 'ROGUE') then
             emu_stealth_change = query_time
         end )
 
+
+        -- ==========================================================================================
+        -- HekiliTauri 0.3.0: Meucheln (Assassination) und Gesetzlosigkeit (Outlaw)
+        -- Alle Werte aus der SimC-Spelldatenbank (legion-dev, 7.3.5) bzw. sc_rogue.cpp.
+        -- ==========================================================================================
+        local G = _G
+        local ipairs, pairs, min, max, floor = ipairs, pairs, math.min, math.max, math.floor -- auch in setfenv-Handlern verfügbar
+
+        -- Talente (Meucheln / Gesetzlosigkeit; gemeinsame stehen oben)
+        addTalent( "master_poisoner", 196864 )
+        addTalent( "elaborate_planning", 193640 )
+        addTalent( "hemorrhage", 16511 )
+        addTalent( "leeching_poison", 108211 )
+        addTalent( "thuggee", 196861 )
+        addTalent( "internal_bleeding", 154904 )
+        addTalent( "toxic_blade", 245388 )
+        addTalent( "exsanguinate", 200806 )
+        addTalent( "venom_rush", 152152 )
+        addTalent( "ghostly_strike", 196937 )
+        addTalent( "swordmaster", 200733 )
+        addTalent( "quick_draw", 196938 )
+        addTalent( "grappling_hook", 195457 )
+        addTalent( "acrobatic_strikes", 196924 )
+        addTalent( "hit_and_run", 196922 )
+        addTalent( "iron_stomach", 193546 )
+        addTalent( "parley", 199743 )
+        addTalent( "dirty_tricks", 108216 )
+        addTalent( "cannonball_barrage", 185767 )
+        addTalent( "killing_spree", 51690 )
+        addTalent( "slice_and_dice", 5171 )
+
+        -- Artefakte
+        addGearSet( "the_kingslayers", 128870 )
+        setArtifact( "the_kingslayers" )
+        addGearSet( "the_dreadblades", 128872 )
+        setArtifact( "the_dreadblades" )
+
+        addTrait( "kingsbane", 192759 )
+        addTrait( "poison_knives", 192376 )
+        addTrait( "urge_to_kill", 192384 )
+        addTrait( "surge_of_toxins", 192424 )
+        addTrait( "curse_of_the_dreadblades", 202665 )
+        addTrait( "hidden_blade", 202753 )
+        addTrait( "blunderbuss", 202897 )
+        addTrait( "loaded_dice", 238139 )
+        addTrait( "fortunes_boon", 202907 )
+        addTrait( "sabermetrics", 238067 )
+
+        -- Legendaries
+        addGearSet( "greenskins_waterlogged_wristcuffs", 137099 )
+        addGearSet( "shivarran_symmetry", 141321 )
+        addGearSet( "thraxis_tricksy_treads", 137031 )
+        addGearSet( "zoldyck_family_training_shackles", 137098 )
+        addGearSet( "duskwalkers_footpads", 137030 )
+        addGearSet( "the_empty_crown", 151815 )
+        addGearSet( "the_curse_of_restlessness", 151817 )
+
+        -- Auren Meucheln
+        addAura( "envenom", 32645, "duration", 1 )
+        addAura( "rupture", 1943, "duration", 4, "tick_time", 2 )
+        addAura( "garrote", 703, "duration", 18, "tick_time", 2 )
+        addAura( "internal_bleeding", 154953, "duration", 12, "tick_time", 2 )
+        addAura( "deadly_poison_dot", 2818, "duration", 12, "tick_time", 3 )
+        addAura( "deadly_poison", 2823, "duration", 3600 )
+        addAura( "vendetta", 79140, "duration", 20 )
+        addAura( "kingsbane", 192759, "duration", 14, "tick_time", 2 )
+        addAura( "toxic_blade", 245389, "duration", 9 )
+        addAura( "hemorrhage", 16511, "duration", 20 )
+        addAura( "surge_of_toxins", 192425, "duration", 5 )
+        addAura( "elaborate_planning", 193641, "duration", 5 )
+        addAura( "virulent_poisons", 252277, "duration", 6 )
+        addAura( "urge_to_kill", 242164, "duration", 2 )
+
+        -- SimC "refreshable" für Rupture bezieht sich auf die Dauer einer neuen Anwendung mit den aktuellen Combo-Punkten.
+        modifyAura( "rupture", "duration", function( x )
+            return x * ( 1 + min( state.cp_max_spend, state.combo_points.current ) )
+        end )
+
+        -- Auren Gesetzlosigkeit
+        addAura( "roll_the_bones", -193316, "duration", 36 ) -- Pseudo-Aura: längster der sechs Würfel-Buffs
+        addAura( "jolly_roger", 199603, "duration", 36 )
+        addAura( "grand_melee", 193358, "duration", 36 )
+        addAura( "shark_infested_waters", 193357, "duration", 36 )
+        addAura( "true_bearing", 193359, "duration", 36 )
+        addAura( "broadsides", 193356, "duration", 36 )
+        addAura( "buried_treasure", 199600, "duration", 36 )
+        addAura( "slice_and_dice", 5171, "duration", 36 )
+        addAura( "opportunity", 195627, "duration", 10 )
+        addAura( "blade_flurry", 13877, "duration", 3600 )
+        addAura( "adrenaline_rush", 13750, "duration", 20 )
+        addAura( "ghostly_strike", 196937, "duration", 15 )
+        addAura( "killing_spree", 51690, "duration", 3 )
+        addAura( "curse_of_the_dreadblades", 202665, "duration", 12 )
+        addAura( "hidden_blade", 202754, "duration", 15 )
+        addAura( "loaded_dice", 240837, "duration", 45 )
+        addAura( "blunderbuss", 202848, "duration", 10 )
+        addAura( "greenskins_waterlogged_wristcuffs", 209423, "duration", 15 )
+        addAura( "shivarran_symmetry", 226318, "duration", 3 )
+        addAura( "sprint", 2983, "duration", 8 )
+
+        local rtb_buff_list = { "jolly_roger", "grand_melee", "shark_infested_waters", "true_bearing", "broadsides", "buried_treasure" }
+
+        -- Ausdrücke wie in sc_rogue.cpp
+        addMetaFunction( "state", "rtb_buffs", function ()
+            if not state.spec.outlaw or state.talent.slice_and_dice.enabled then return 0 end
+            local n = 0
+            for _, b in ipairs( rtb_buff_list ) do
+                if state.buff[ b ].up then n = n + 1 end
+            end
+            return n
+        end )
+
+        addMetaFunction( "state", "poisoned", function ()
+            return state.debuff.deadly_poison_dot.up
+        end )
+
+        addMetaFunction( "state", "poisoned_bleeds", function ()
+            if not state.debuff.deadly_poison_dot.up then return 0 end
+            return ( state.debuff.garrote.up and 1 or 0 ) + ( state.debuff.rupture.up and 1 or 0 ) + ( state.debuff.internal_bleeding.up and 1 or 0 )
+        end )
+
+        -- SimC-Option fok_rotation (Standard aus)
+        addMetaFunction( "state", "fok_rotation", function () return false end )
+
+        -- GCD: 1 s für alle Schurken, unter Adrenalinrausch 0,8 s (Spelldaten 13750 Effekt 3: −200 ms)
+        addMetaFunction( "state", "gcd", function ()
+            if state.spec.outlaw and state.buff.adrenaline_rush.up then return 0.8 end
+            return 1.0
+        end )
+
+        -- Kosten: Schattenfokus (−25 % in Verstohlenheit)
+        local function rogue_cost( x )
+            if state.talent.shadow_focus.enabled and ( state.buff.stealth.up or state.buff.vanish.up ) then
+                return x * 0.75
+            end
+            return x
+        end
+
+        local function finisher_cp()
+            return min( state.cp_max_spend, state.combo_points.current )
+        end
+
+        -- Abklingzeit-Verkürzung (Rastlose Klingen / Wahrer Kurs)
+        local cdr_list = { "adrenaline_rush", "between_the_eyes", "sprint", "vanish", "grappling_hook", "cannonball_barrage", "killing_spree", "marked_for_death", "death_from_above" }
+
+        local function reduce_cd( key, amount )
+            local cd = state.cooldown[ key ]
+            if cd and cd.remains > 0 then
+                cd.expires = max( state.query_time, cd.expires - amount )
+            end
+        end
+
+        -- wird aus dem gemeinsamen Combo-Punkt-Hook (comboSpender) aufgerufen
+        ns.rogueFinisherEffects = function( cp )
+            if state.spec.outlaw then
+                local per_cp = 0.5 + ( state.buff.true_bearing.up and 1 or 0 )
+                for _, k in ipairs( cdr_list ) do reduce_cd( k, cp * per_cp ) end
+                if state.equipped.the_curse_of_restlessness then reduce_cd( "curse_of_the_dreadblades", cp * 0.25 ) end
+            elseif state.spec.assassination then
+                if state.talent.elaborate_planning.enabled then state.applyBuff( "elaborate_planning" ) end
+            end
+        end
+
+        -- Combo-Punkte für Erzeuger (Breitseiten, Fluch der Schreckensklingen)
+        local function builder_cp( n )
+            if state.spec.outlaw then
+                if state.buff.broadsides.up then n = n + 1 end
+                if state.buff.curse_of_the_dreadblades.up then
+                    n = max( n, state.combo_points.max - state.combo_points.current )
+                end
+            end
+            state.gain( n, "combo_points" )
+        end
+
+        -- Kampflog: Snapshot-Multiplikator (Nachtpirscher/Täuschung) und Ausbluten
+        local snapshot = {}   -- [guid][spellID] = Multiplikator
+        local exsang = {}     -- [guid][spellID] = true
+        local last_loaded_dice_removed = 0
+        local snd_improved = false
+        local bleed_ids = { [1943] = "rupture", [703] = "garrote", [154953] = "internal_bleeding" }
+
+        RegisterEvent( "COMBAT_LOG_EVENT_UNFILTERED", function( event, _, subtype, _, sourceGUID, _, _, _, destGUID, _, _, _, spellID )
+            if sourceGUID ~= state.GUID then return end
+
+            if bleed_ids[ spellID ] and ( subtype == "SPELL_AURA_APPLIED" or subtype == "SPELL_AURA_REFRESH" ) then
+                local m = 1
+                local stealthy = G.UnitBuff( "player", class.auras.stealth.name ) or G.UnitBuff( "player", class.auras.vanish.name ) or G.UnitBuff( "player", class.auras.subterfuge.name )
+                if spellID == 703 and stealthy and state.talent.subterfuge.enabled then m = 2.25 end
+                if spellID == 1943 and stealthy and state.talent.nightstalker.enabled then m = 1.5 end
+                snapshot[ destGUID ] = snapshot[ destGUID ] or {}
+                snapshot[ destGUID ][ spellID ] = m
+                if exsang[ destGUID ] then exsang[ destGUID ][ spellID ] = nil end
+
+            elseif bleed_ids[ spellID ] and subtype == "SPELL_AURA_REMOVED" then
+                if snapshot[ destGUID ] then snapshot[ destGUID ][ spellID ] = nil end
+                if exsang[ destGUID ] then exsang[ destGUID ][ spellID ] = nil end
+
+            elseif spellID == 200806 and subtype == "SPELL_CAST_SUCCESS" then
+                exsang[ destGUID ] = exsang[ destGUID ] or {}
+                for id in pairs( bleed_ids ) do exsang[ destGUID ][ id ] = true end
+
+            elseif spellID == 240837 and subtype == "SPELL_AURA_REMOVED" then
+                last_loaded_dice_removed = G.GetTime()
+
+            elseif spellID == 5171 and ( subtype == "SPELL_AURA_APPLIED" or subtype == "SPELL_AURA_REFRESH" ) then
+                snd_improved = ( G.GetTime() - last_loaded_dice_removed ) < 0.5
+
+            elseif spellID == 5171 and subtype == "SPELL_AURA_REMOVED" then
+                snd_improved = false
+            end
+        end )
+
+        -- Vorhersage-Zustand
+        state.rogue_exsang = {}
+        state.rogue_snapshot = {}
+        state.rogue_snd_improved = false
+
+        state.exsanguinated_check = function( key )
+            return state.rogue_exsang[ key ] or false
+        end
+
+        state.improved_check = function( key )
+            if key == "slice_and_dice" then return state.buff.slice_and_dice.up and state.rogue_snd_improved end
+            return false
+        end
+
+        ns.rogueResetPrecast = function()
+            local guid = G.UnitGUID and G.UnitGUID( "target" )
+            table.wipe( state.rogue_exsang )
+            for id, key in pairs( bleed_ids ) do
+                state.rogue_exsang[ key ] = guid and exsang[ guid ] and exsang[ guid ][ id ] and state.debuff[ key ].up or false
+                state.debuff[ key ].pmultiplier = guid and snapshot[ guid ] and snapshot[ guid ][ id ] or 1
+            end
+            state.rogue_snd_improved = snd_improved
+
+            -- Pseudo-Aura Roll the Bones = längster aktiver Würfel-Buff
+            if state.spec.outlaw then
+                local rem = 0
+                for _, b in ipairs( rtb_buff_list ) do
+                    if state.buff[ b ].up then rem = max( rem, state.buff[ b ].remains ) end
+                end
+                if rem > 0 then state.applyBuff( "roll_the_bones", rem ) end
+            end
+        end
+
+        -- Energie-Modelle: Venomous Wounds (7 Energie je Blutungs-Tick auf vergiftetem Ziel), Drang zu töten
+        class.regenModel = class.regenModel or {}
+        class.regenModel.venomous_wounds_rupture = {
+            resource = "energy", spec = "assassination", aura = "rupture", debuff = true,
+            last = function () local a = state.debuff.rupture.applied; return a + floor( ( state.query_time - a ) / 2 ) * 2 end,
+            interval = 2,
+            value = function () return state.debuff.deadly_poison_dot.up and 7 or 0 end,
+        }
+        class.regenModel.venomous_wounds_garrote = {
+            resource = "energy", spec = "assassination", aura = "garrote", debuff = true,
+            last = function () local a = state.debuff.garrote.applied; return a + floor( ( state.query_time - a ) / 2 ) * 2 end,
+            interval = 2,
+            value = function () return state.debuff.deadly_poison_dot.up and 7 or 0 end,
+        }
+        class.regenModel.urge_to_kill = {
+            resource = "energy", spec = "assassination", aura = "urge_to_kill",
+            last = function () local a = state.buff.urge_to_kill.applied; return a + floor( ( state.query_time - a ) / 0.5 ) * 0.5 end,
+            interval = 0.5,
+            value = 15,
+        }
+
+
+        -- ================================ Meucheln ================================
+
+        addAbility( "mutilate", {
+            id = 1329,
+            spend = 55,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+        } )
+        modifyAbility( "mutilate", "spend", rogue_cost )
+        addHandler( "mutilate", function ()
+            gain( 2, "combo_points" )
+            applyDebuff( "target", "deadly_poison_dot" )
+        end )
+
+        addAbility( "envenom", {
+            id = 32645,
+            spend = 35,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+            usable = function () return combo_points.current > 0 end,
+        } )
+        modifyAbility( "envenom", "spend", rogue_cost )
+        addHandler( "envenom", function ()
+            local cp = min( cp_max_spend, combo_points.current )
+            applyBuff( "envenom", 1 + cp )
+            if artifact.surge_of_toxins.enabled then applyDebuff( "target", "surge_of_toxins" ) end
+            if set_bonus.tier21_2pc > 0 then applyBuff( "virulent_poisons" ) end
+            spend( cp, "combo_points" )
+        end )
+
+        addAbility( "rupture", {
+            id = 1943,
+            spend = 25,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+            aura = "rupture",
+            usable = function () return combo_points.current > 0 end,
+        } )
+        modifyAbility( "rupture", "spend", rogue_cost )
+        addHandler( "rupture", function ()
+            local cp = min( cp_max_spend, combo_points.current )
+            local mult = ( talent.nightstalker.enabled and ( buff.stealth.up or buff.vanish.up ) ) and 1.5 or 1
+            applyDebuff( "target", "rupture", 4 * ( 1 + cp ) )
+            debuff.rupture.pmultiplier = mult
+            rogue_exsang.rupture = false
+            spend( cp, "combo_points" )
+        end )
+
+        addAbility( "garrote", {
+            id = 703,
+            spend = 45,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 15,
+            aura = "garrote",
+        } )
+        modifyAbility( "garrote", "spend", rogue_cost )
+        addHandler( "garrote", function ()
+            local sub = talent.subterfuge.enabled and ( buff.stealth.up or buff.vanish.up or buff.subterfuge.up )
+            applyDebuff( "target", "garrote" )
+            debuff.garrote.pmultiplier = sub and 2.25 or 1
+            rogue_exsang.garrote = false
+            gain( 1, "combo_points" )
+            if sub then setCooldown( "garrote", 0 ) end
+        end )
+
+        addAbility( "fan_of_knives", {
+            id = 51723,
+            spend = 35,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+        } )
+        modifyAbility( "fan_of_knives", "spend", rogue_cost )
+        addHandler( "fan_of_knives", function ()
+            gain( 1, "combo_points" )
+            applyDebuff( "target", "deadly_poison_dot" )
+            removeBuff( "the_dreadlords_deceit" )
+        end )
+
+        addAbility( "poisoned_knife", {
+            id = 185565,
+            spend = 40,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+        } )
+        modifyAbility( "poisoned_knife", "spend", rogue_cost )
+        addHandler( "poisoned_knife", function ()
+            gain( 1, "combo_points" )
+        end )
+
+        addAbility( "hemorrhage", {
+            id = 16511,
+            spend = 30,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            talent = "hemorrhage",
+            cooldown = 0,
+            aura = "hemorrhage",
+        } )
+        modifyAbility( "hemorrhage", "spend", rogue_cost )
+        addHandler( "hemorrhage", function ()
+            applyDebuff( "target", "hemorrhage" )
+            gain( 1, "combo_points" )
+        end )
+
+        addAbility( "vendetta", {
+            id = 79140,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 120,
+            toggle = "cooldowns",
+        } )
+        addHandler( "vendetta", function ()
+            applyDebuff( "target", "vendetta" )
+            if artifact.urge_to_kill.enabled then
+                gain( 60, "energy" )
+                applyBuff( "urge_to_kill" )
+            end
+        end )
+
+        addAbility( "kingsbane", {
+            id = 192759,
+            spend = 35,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 45,
+            known = function () return equipped.the_kingslayers end,
+        } )
+        modifyAbility( "kingsbane", "spend", rogue_cost )
+        addHandler( "kingsbane", function ()
+            applyDebuff( "target", "kingsbane" )
+            gain( 1, "combo_points" )
+        end )
+
+        addAbility( "toxic_blade", {
+            id = 245388,
+            spend = 20,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            talent = "toxic_blade",
+            cooldown = 25,
+        } )
+        modifyAbility( "toxic_blade", "spend", rogue_cost )
+        addHandler( "toxic_blade", function ()
+            applyDebuff( "target", "toxic_blade" )
+            gain( 1, "combo_points" )
+        end )
+
+        addAbility( "exsanguinate", {
+            id = 200806,
+            spend = 25,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            talent = "exsanguinate",
+            cooldown = 45,
+        } )
+        modifyAbility( "exsanguinate", "spend", rogue_cost )
+        addHandler( "exsanguinate", function ()
+            -- Spelldaten 200806: Blutungen laufen 150 % schneller ab → Restdauer × 1/2,5
+            for _, k in ipairs( { "rupture", "garrote", "internal_bleeding" } ) do
+                if debuff[ k ].up then
+                    debuff[ k ].expires = query_time + debuff[ k ].remains * 0.4
+                    rogue_exsang[ k ] = true
+                end
+            end
+        end )
+
+
+        -- ============================== Gesetzlosigkeit ==============================
+
+        addAbility( "saber_slash", {
+            id = 193315,
+            spend = 50,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+        } )
+        addHandler( "saber_slash", function ()
+            builder_cp( 1 )
+            removeStack( "hidden_blade" )
+        end )
+
+        addAbility( "pistol_shot", {
+            id = 185763,
+            spend = 40,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+        } )
+        modifyAbility( "pistol_shot", "spend", function( x )
+            if buff.opportunity.up then return 0 end
+            return x
+        end )
+        addHandler( "pistol_shot", function ()
+            builder_cp( 1 + ( ( buff.opportunity.up and talent.quick_draw.enabled ) and 1 or 0 ) )
+            removeBuff( "opportunity" )
+            removeBuff( "blunderbuss" )
+        end )
+
+        addAbility( "run_through", {
+            id = 2098,
+            spend = 35,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+            usable = function () return combo_points.current > 0 end,
+        } )
+        addHandler( "run_through", function ()
+            spend( min( cp_max_spend, combo_points.current ), "combo_points" )
+        end )
+
+        addAbility( "between_the_eyes", {
+            id = 199804,
+            spend = 35,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 20,
+            usable = function () return combo_points.current > 0 end,
+        } )
+        addHandler( "between_the_eyes", function ()
+            spend( min( cp_max_spend, combo_points.current ), "combo_points" )
+        end )
+
+        addAbility( "roll_the_bones", {
+            id = 193316,
+            spend = 25,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+            known = function () return not talent.slice_and_dice.enabled end,
+            usable = function () return combo_points.current > 0 end,
+        } )
+        addHandler( "roll_the_bones", function ()
+            local cp = min( cp_max_spend, combo_points.current )
+            -- Welche Buffs gewürfelt werden, ist zufällig: die alten verschwinden, nur die Gesamtdauer ist bekannt.
+            for _, b in ipairs( { "jolly_roger", "grand_melee", "shark_infested_waters", "true_bearing", "broadsides", "buried_treasure" } ) do
+                removeBuff( b )
+            end
+            applyBuff( "roll_the_bones", 6 * ( 1 + cp ) )
+            removeBuff( "loaded_dice" )
+            spend( cp, "combo_points" )
+        end )
+
+        addAbility( "slice_and_dice", {
+            id = 5171,
+            spend = 25,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            talent = "slice_and_dice",
+            cooldown = 0,
+            usable = function () return combo_points.current > 0 end,
+        } )
+        addHandler( "slice_and_dice", function ()
+            local cp = min( cp_max_spend, combo_points.current )
+            rogue_snd_improved = buff.loaded_dice.up
+            applyBuff( "slice_and_dice", 6 * ( 1 + cp ) )
+            removeBuff( "loaded_dice" )
+            spend( cp, "combo_points" )
+        end )
+
+        addAbility( "ghostly_strike", {
+            id = 196937,
+            spend = 30,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            talent = "ghostly_strike",
+            cooldown = 0,
+            aura = "ghostly_strike",
+        } )
+        addHandler( "ghostly_strike", function ()
+            applyDebuff( "target", "ghostly_strike" )
+            builder_cp( 1 )
+        end )
+
+        addAbility( "ambush", {
+            id = 8676,
+            spend = 60,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 0,
+            usable = function () return stealthed.all end,
+        } )
+        addHandler( "ambush", function ()
+            builder_cp( 2 )
+            if artifact.hidden_blade.enabled then applyBuff( "hidden_blade" ) end
+        end )
+
+        addAbility( "blade_flurry", {
+            id = 13877,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 10,
+        } )
+        addHandler( "blade_flurry", function ()
+            -- In 7.3.5 schaltet ein erneuter Klick Klingenwirbel wieder aus.
+            if buff.blade_flurry.up then
+                removeBuff( "blade_flurry" )
+                removeBuff( "shivarran_symmetry" )
+            else
+                applyBuff( "blade_flurry" )
+                if equipped.shivarran_symmetry then applyBuff( "shivarran_symmetry" ) end
+            end
+        end )
+
+        addAbility( "adrenaline_rush", {
+            id = 13750,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 180,
+            toggle = "cooldowns",
+        } )
+        modifyAbility( "adrenaline_rush", "cooldown", function( x )
+            -- Artefakt Fortune's Boon: −10 s je Rang? Spelldaten 202907 geben 0; nicht modelliert
+            return x
+        end )
+        addHandler( "adrenaline_rush", function ()
+            applyBuff( "adrenaline_rush" )
+            if artifact.loaded_dice.enabled then applyBuff( "loaded_dice" ) end
+        end )
+
+        addAbility( "killing_spree", {
+            id = 51690,
+            spend = 0,
+            cast = 0,
+            gcdType = "melee",
+            talent = "killing_spree",
+            cooldown = 120,
+            toggle = "cooldowns",
+        } )
+        addHandler( "killing_spree", function ()
+            applyBuff( "killing_spree" )
+        end )
+
+        addAbility( "cannonball_barrage", {
+            id = 185767,
+            spend = 0,
+            cast = 0,
+            gcdType = "melee",
+            talent = "cannonball_barrage",
+            cooldown = 60,
+        } )
+
+        addAbility( "curse_of_the_dreadblades", {
+            id = 202665,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 90,
+            toggle = "cooldowns",
+            known = function () return equipped.the_dreadblades end,
+        } )
+        addHandler( "curse_of_the_dreadblades", function ()
+            applyBuff( "curse_of_the_dreadblades" )
+        end )
+
+        addAbility( "gouge", {
+            id = 1776,
+            spend = 25,
+            spend_type = "energy",
+            cast = 0,
+            gcdType = "melee",
+            cooldown = 10,
+        } )
+        modifyAbility( "gouge", "spend", function( x )
+            if talent.dirty_tricks.enabled then return 0 end
+            return x
+        end )
+        addHandler( "gouge", function ()
+            builder_cp( 1 )
+        end )
+
     end
 
 
@@ -1367,7 +2042,45 @@ if (select(2, UnitClass('player')) == 'ROGUE') then
 
     storeDefault( [[Subtlety Primary]], 'displays', 20261205.1, [[dOdVgaGFQOdkLwiv1dvGjsu0fvOnsu9rPGrIOQtcv9suHMPcYnjkStk(PIAOizPeLEQQPcLRIkyRik05jYAruKJrvgginnef1EftxPbtfoSKfJIhJutgv6YaBgv9zOYOrPttY1b1RLcDlevSlefSBc)gYWryzGWZquYZj11uqTneLA7iY3PsJheToevA9srlNshhv0TvKzlvhVGLZfWxW9TLAO8RMg40XHz2oyLixNo4c4l4(MxDc26SixksJX4LZ0vnB2qh5227HjxAMNxdwSYIdS6yGMd5mpVgSyLfhy1Xan3wcCGbSa6gJFUaEcpnsOJHmNZjmagWvosSx1eeJhe5fST4GqT5e9scyZRobBnanXulfjQy8YHCMNxdw8cUk6ArwDmqZLM551GfVGRIUwKvhd0CnlYDqrSkKqhM8QtWwdqtm1srAmgVCnbO3L3ln7auhzdwUngVCCX4LZeJxEfJx2CoHbWaU4fCv01IS64NROrItu0kbUygoxZICVRAPzBhJF(wwCGLI0yyY5egadA7kCIjGyZPZPlIvHeYrI9QMGy8GiV6eSvB3TK0uKOIXl3utG8dZSDWk50bLvnvwPClONpy0GnkBoDrSkKqosSFL6G8zoGneEZyoNWayax80iXvnbXmm08gzAf0SiBo2mLS4BG8y5AcqVlVxA2WKxDc2cRS4alfPXy8YvcUk6Ar2wbnlYMll(gipw(Ks0ogdzLlnZZRbBlSTIbAEJmYrI9QMGy8GiVrg5iX(vQdYN5a2q4nJ5ew1uzLKJe7vnbX4br(wwCGvosS5uyoD8sOD6WuwlYnNtyamGlh91XpxZICXl4QORfz1XpFlloW2kOzr2C)zmSzzil(gipwoNWaya3bfXQqcD8Z1Si37QwA2w4ff)CiJbAUMf5srIk(5AwKlhbsmkbxLaNo(50fXQqI2UcNiFWObBu2CA0etTuKgdtE1jyR2UBjPPingJxUMf52cVO4NtsPvmQUALWKia5m5nYihj2CkmNoEj0oDykRf5MRvteDq78ymqKpkkMoGB8Z1Si3wyBHxWJctEbBlmjcqodmpFUMf5ES4NBlboaMebiVyuD1kLxD3sstrAm(5kAKGmHqtX4nCEbBRwbnlYM7pJHnlJHgLJLVLfhyLJe7vnbX4broxLMOxsyseG8kV6eS1zrUuKOIXlNtyfDJKrL(RuhKx5fSTobO3XlZyGMtJMyQLIevyYPlIvHeTcAwKn3FgdBwg5AwKlfPX4NZjmagitLfqVkKixw8nqESC6IyviHCKyZPWC64Lq70HPSwKBoHvnvwj80iXvnbXmm0CiN551GTf2wXanFlloWkhj2VsDq(mhWgcVzmFQG8yX4LltaFb334Npvq2ogd0CPzEEny5OVogYXlhYzEEny5OVogV8QtWwyLfhyPirfJxopsS5uyoD8sOD6WuwlYnFlloWsrIkm5AwKB7y8ZRUBjPPirf)CPyihiilO5AwKlwzXbwD8ZNkiBHxumqZjSaA0etTTudLF10aNoomZ2bRe560bHfqJMyQnVGTLmucq8Zz6QMnBOJCdt(KsCSyGMxW2cVGhHjraYzG55ZpbGwvDvZAvirmqq2E5qoZZRb7GIyviHogO5sZ88AWoOiwfsOJbAUSGoO0GyGakeKTheqhMm4LpPeTWlkgOzta]] )
 
+    storeDefault( [[Outlaw Primary]], 'displays', 20261206.1, [[dOJTgaGFkLdQGfkjpus1ejj6IkQnss9rjLgjkrNerEjIQMPKIBssyNu8tP0qrXsjj9uWuHYvruzRkuvdhH1IOGNtQFdzDik1EftxPbtP6WuTyu1JrYKrPUSQ2mQ8zOYOrQtt01vPxRq5wikAxkuLDtyyQOJjfltf8meLmnef6AOe2Mcv2ou13jX4vHopLSEfYYL44OKUTImBP60eSaAAKc5FlEPGTuGtNQaAIV3v3DnDDuhvcwGsmnbWftta(yAc4X0KnWKumCxumNbe3jsuiHogYyaVtq71rt8(YGNjMMaSFo)23bMAcaYP62S3E3URq22SZ(58BFd43IdeFVtsLXCgG17FF2QrIfKJ(yAoe4ylhN(xmVG7xDmNby9kPgB8LAyT6FapGvlhN(3HBXJ5mGMgPqsWws5lQOtvawV)9zx3jwjsOtvaVtq71rt8(YGFoMMauOjEFzWZe(aAAKcdEMufym(bbfnQeaRLrvs1YsSasbBjLVOYGGIgvcOkPAzjwakNyLiHAKyH1Q)bAjhwnKmZbikpfAI33bMAcaYP62S3E3URq22StuEk0eVVb00iLH5ufymE1iXcRv)d0soSAizMdq5eRejg6sCIa1NnyZQgqtJuQ7eRej0HpG3jO9HUIBPzWphttanX37Q7UMo8bMfoF)zNQaRxW9ldEMWhGYjwjsmiOOrLavTyyTQiaBPMO7wyweFapW6fC)Qgjwqo6JP5qajfsaeoLuGlgweWVfNCc5gGO7wFjWy8QrInadMn7Gl02SB8sbPeGcnX7ld(5Wh4ylhN(xsc2skFrfDmNbwVG7x1iXcRv)d0soSAizMd4DcAhZl4(Lbptmnb47YrJQTJucFav)(76pMdNhgxZHZXnEnby9(3Nn5R0PkW6fC)Qgj2amy2SdUqBZUXlfKsakNyLiHAKydWGzZo4cTn7gVuqkbm(0hO9UDxXMDMICYlwbo2YXP)D4w8yoduCbUhZI4d48YUCTcOLte9FODoMdbikYjVyrIcja5OpgwCgy9cUFzWph(askKGmGqtX0WIaSE)7ZMefsaYrFmS4mG3jO9HUIBPzWZetta)wCscoeMfXhG)YXfyskaSyod43IRcP4tvGj)4WDrXCgGOiN8ILAKyb5OpMMdb00ifmVG7xDQcyfdzEGSodaepL07Yr(krIyomUZaCiXgGbZMDWfAB2nEPGucOPrkm4NtvannsbuKlf9WDrPkWXwoo9VKVshttaRwoo9VKVshdz2e4ymNbM8JdZXCgG17FF2KeSLu(Ik6ufqLpNF7BQcy1YXP)TUtSsKqhZzaVtq7ansHbptmnb00ifqrUu0dZPkWXwoo9V1DIvIe6yodOPrkawQcm5hbSyAcuCbUVo9tnwQc43IpiOOrLavTyyTQOMz1yby9(3xLYYtTsKiGQKQLLyb8obTJ5fC)YGFoMMauoXkrc1iXcYrFmnhcy1YXP)fZl4(vhZzannsz4UOufWVfhZI4dWF54cW3LJgvBhPm07HpG3jODGgPWGFoMMatsXWCmKvGX4vJelih9X0CiW6fC)oiOOrLavTyyTQqvs1YsSa4LAjVSlxlmlIpaFannsz4wCscou4du(EG6ZgSzvdy1YXP)LKGTKYxurhZzaVR4wAg8mPkG3vClnd(5ufG17F)HUeNy6fBaQSja]] )
+
+    storeDefault( [[Assassination Primary]], 'displays', 20261206.1, [[dSZYgaGFkvhKuTqj1dLkMOuPCrfzJKsFuQKrcLQtcv9sIcZuk4MefTtk(PIAOOYsjf9uWuvvxLuWwLkvDmP0ZrATQIs3svu9msHCDe2R48uYGPuomvlMKEmrMmr1LHSzs8zOy0OQtty8qjVwk0SvyxsLk7gLHPknCeDCIslxIPPkkUMQiBdkfBhQ8Dj5CKc16GsP1lfnDLwMQWVv52svN28dmXC1bsEQdq5VkoCCPoGKtUIJPZK4VsG65)FwMbOIEYbsFEkMhbye94LognMNjG01R6lhoUOgqWKlK89k6mj(Reqt8DH9FakjAm0oCkFNBCL8d4X0gqnM2ayIPnqjM2SbmEpkGoL6uQG5R4y2TXve9EXkW6fmOLd3uudyfZZFOrVbWkM3a(OYTOC4MsDG1lyqR2JTGOjkM2hb6fm4hZBaRzffkA1jkEmVbWAwrHIwDIIhZBak)vjdKLQGjxWWqtDGIZWG(wKOaUQyiwRaYsGiqY1ESfenrX0(iazbjD9Q(QZ1qaq03XUnDk1PubZxXXWw72iliPRx13acPJ9S31ht7tb8bjVd8xfhoUyAdq5VQoo5kognQbO8xfEMCHKVxHM6aRxWGwoCCrnGKtUIJP9yBaUVDBGZO2Tz8s5QcSEbdA1ESna33UnWzu72mEPCvbSMvuOOvg10yEEBazjqei54zYfs(EfAQd4dsExFu5wuoCtX0gqYjxXX0hcmSaDMm)jndq5VQVxWGwAQduCgguhEKuJPoGpi59oxVQVC4MIPnqVJLoXEX8gqDiA2SRXvf1a(GK3)EbdA5WXftBak)vPtuC8mLlQbCIIdKOXaF3I5nW6fmOv7XwyTgOaZA43aEZuGEbtNyVyEdilbIajhV0Xartump9gqDiA2SRXvPpgrnaL)Q0j2l1bO8xfujwjEDI9sDanrdKtrX849b20(4fB6U2aKfrVxSWlDmq0efZtVb6fm9Py0OaynROqr73lyqlnM3awZkku0(9cg0sJ5nazr07flThBbrtumTpcG1SIcfTDCYvCmAmVbKLqi1y3lOWAnqb8aorXXZuUVfjkGkHIsGgv1zs8xjWFMtt8DH9FaGejj8HOPVIJfZJN04aorXLPGHsDaFu5wuoCCPoGKtUIJP9ylSwduGzn8BaVzkaL)Q0NsDaLJTb4(2TboJA3MXlLRkawZkku0kJAAmTbAuv7X2aCF72aNrTBZ4LYvfqUGsoCRVfjkGhO3XsFkM3aDdP4eJn1b6DSGFmTbKLarG6MOGKwXXcOj(UW(paL)Q4WnL6af0iqNjZFsZa(GK3)EbdA5WnftBazjqei5YOMM6aorX)wKOaQekkb8bjV356v9LdhxmTbCIIRZK4VsG65)FwMnmP9hWhK8oWFvC4MIPnGtuCnWeBaYHBHkbKLarG0hcmSEeBdifWhK8U(OYTOC44IPnaL)QGkXkXRpL6aso5koM2JTGOjkM2hbAuv7Xwq0eft7JanQQ9ylSwduGzn8BaVzkawZkku0INjxi57vOX8gWAwrHIw8m5cjFVcnM3acPJbKUKGHjMNcynROqrBhNCfhJgZBa5ifNyS6Cneae9DSBtNsDkvW8vCmS1Un5ifNySbKUEvF5Wnf1aRxWGwDMe)vcup))ZYut8DH9Fazjqei5DCYvCmAQdq5Vk4N6aus0yOD4u(OgaNGkufdXA9TirbuZMa]] )
+
     storeDefault( [[Subtlety AOE]], 'displays', 20261205.1, [[dOZUgaGFkLdsLwOI6HsPMOuGlQGnsu9rPqJKOWjrKxIsyMsrDteQ2jf)uHgkQSuIspv1uHQRIqzRef1VHSwqKCEICmk55KAVIPR0GPuDyjlgkpgPMmk1Lb2mQ6ZG0OrXPj56G61srULuq7ceP2nHHHGHJKLbcpdeX0ar5AOeTnIISDe13PIXJqwhiQwVuYYPQJJs62kYSLQJvWZzd4l4(6Y1C(vtTTz)WyBhSsqUn7Sb8fCFZP8QPYlrIgjUQfigiJqowx1QvJDKJBVhSCPrEEnyXlpuWQJHqorJ88AWIxEOGvhdHCFjGcAZaOBkZ5c4js0iHogRCwHbWa2YrI9QwGySGiVG9fXeQnNQxsaFE1PyQ2OjSA5iZfJvorX0qliHL5AgKt7IAviHoy5vNIPAJMWQLJ8qmw5AkqVlVxAM2OoYh8CSySYHgJvUpgR8kgRS5ScdGbSjjyRORf51zo)uaAv1vTQvHeXaHmzLRzqo3rT0mUdblFlpuWYrEiy5ScdGbUDfuXeqS5050f1Qqc5iXEvlqmwqKxDkMYT7usAoYCXyLBQjq(HX2oyLSz3DCi3d65Thm4dYMtxuRcjKJe7xPoiFKy4ntYmKZkmagWMensCvlqmqgH8MWCf0miFo(iNSKAug45AkqVlVxAMGLxDkMcV8qblh5HySYvc2k6ArExbndYNllPgLbE(Ks4oedKKlnYZRbRlSVIHqEtyYrI9QwGySGiVjm5iX(vQdYhjgEZKmd5AgKdlasykbBLaQoZ5B5Hcw5iXMZHBZ(lH2MDt59iNCwHbWa2SywN5CndYHKGTIUwKxN58T8qbRRGMb5ZNhXXhjUSKAug45AgKdhzUmNt5vtLxsosSx1ceJfe5kAKasHqtXyXYCfnsCQIwjGgdlZX6QwTASJCcwoDrTkKWTRGkYBpyWhKnNOrEEnyjjyRORf51XqixAKNxdwsc2k6ArEDmeY1mihx4ffSCYkTct1vReUefihlVG91Pa9oPgedHCTAIQdChhIbI8brH1bSZCUMb54c7lscEuWYlyFHlrbYXG55Z1miNJN5CFjGcWLOa5fMQRwP8Q7usAoYdzoV6oLKMJmxMZlyFrsWJWLOa5yW885B5Hcw5iXEvlqmwqKZkmagWUDrTkKqN58QtXuNb5WrMlgRCwHv0njZk9xPoihlVG9LRGMb5ZNhXXhjEZdYXZPrty1YrMly5AgKdh5HmNRzqoUdblNvyamObkpGEvirUSKAug450f1Qqc5iXMZHBZ(lH2MDt59iN8QtXuNb5WrEigR8QtXuUDNssZrEigR8T8qbRCKy)k1b5JedVzsMH8PIOJhJvEda8fCFdwonAcRwoYdblNOrEEnyDH9vmeYLg551GLfZ6yAOvorJ88AWYIzDmw5vNIPWlpuWYrMlgRCEKyZ5WTz)LqBZUP8EKtoDrTkKWvqZG85ZJ44JepxZGCUJAPzCHxuMZlyFrCLaK58T8qblhzUGLRzqo4Lhky1zoFQiYfErXqiNYdOrty16Y1C(vtTTz)WyBhSsqUn7uEanAcR2C2knvVKWLOa505tfrUdXqiFsjoEmeYBctosS5C42S)sOTz3uEpYjxkMgcbKqiNOrEEnyBxuRcj0XqixAKNxd22f1QqcDmeYLf0bLgedeeGqMSGGalH0w5tkHl8IIHq2ea]] )
+
+    storeDefault( [[Outlaw AOE]], 'displays', 20261206.1, [[dOtTgaGFkXbLIfQcpubMijvDrfAJKKpkLYiHQYjrOxIsyMksUjkr7KIFsLgkQSuskpfmvOCvOQARKuPJJsATksXXOIPrsfdtfTxX1vPbtjDyjlgrpgPMmk1Lv1MrvFgQmAuCAIopL61sP6wsjAxksPDt43qgoswMI4zsj1Zj11KsyBsjz7i47Ky8qvwNIuTEf00vA5u1TvuZwQooblWwEC)QcjwyT7Fax8JnfrZyawV)9zpOOwjsOZrG2jvHelih(X4mjazxoCyBDKstVhYaSLAQEzJzt9bOduDkMcyqkCe4IXjazxoCyBDKsid4)EGbJgSr1cuxF1iOzq(ahUyyUSCQrvyb2YJ7xviXcYHFmotcSLh3VncAgKpWHlgMllvJyB4dlGMbP0C9frbpkKbOrZK1YrGlKbQUszR5iWLJaSE)7ZMinsaYHFmQZzGzPO5UOyodSLh3VQqInahMfRqj0wSAkVhPeqZGu4imMJaI7mrAKqhJtandszqrTsKqhYa11xef8imBQpa5LNpWCHxZymNbQRVWVqUbO6L97dW6vs3U6k1WA3)aKb4rInahMfRqj0wSAkVhPeq9pFD7Bid0oPkKydWHzXkucTfRMY7rkb0miLM7Icza8C551)suWwsxlYRJ5mGTlpV(xIc2s6ArEDmNbQoft10vkBnhHXyCcuDkMAaAMSwocJX4eqsJetdcnhJtlcmlfnJX06aQ99V0FmtoN0kNjNTAADcy7YZR)DqrTsKqhZzawV)9ztuWwsxlYRZran137Q6LMzaQJ8blazmobWfJtaFmobQyCYgGUOwjsOcjwyT7Fax8JnfrZya8C551)oOOwjsOJ5mGDmTCsRpdifSL01I8ncAgKpGAeBdFybQoftHvEC)YrymgNa(sG7XSP(afPSlx7aZsbGfZzawV)9vV0)0RejcOgX2WhwandsHfVnPuWwkWPZrG5cVM7II5mabPwsk7Y1gZM6dqgqZGuWkpUF15iWwEC)YrGlKbSD551)2C9vmNb0mifqrU0mn3fLJa4ftlDADlcGNlpV(3MRVI5mqD9flLIphbm18hW9U9sXI1g3XavxPS1CegZra6IALirJGMb5dC4IH5YYaSE)730L4eZVydqhO6umfWGu4imgJtGQtXuyLh3VCe4IXjaEU886FzXHogNa45YZR)fR84(vhZzaBxEE9VS4qhtlDcqJMjRLJWyidy7YZR)fR84(vhZzan137Q6LMjKbO8Y5YBtKgja5Wpg15mGMbPquWwsxlYRZrandsHJaxocOzqknJHma7NVU9THBQaGCEGfRU3Txkt3Iv2pFD7BG2jBe0miFamxo1i2g(WcOzqkGICPzAgdzGQtXudqZK1YrGlgNavNIPA6kLTMJaxmoby9(3NTkKyb5WpgNjb8La3pG5PBphbO8Y5YBRcjwqo8JXzsa6IALiHkKyb5WpgNjbaQNwwD5WALirmtA1zG66lG67DIQpMZaJIIS)SZra6IALiHkKydWHzXkucTfRMY7rkb0mifalhby9(3Nnlo05iaDrTsKOPlXjcmy0GnQwak)tJMjRTHBQaGCEGfRU3Txkt3Ivk)tJMjRnGKgjaQIwkWftlc0oPkKyH1U)bCXp2uenJb0YzQ(34ogZKa11xy2uFaYlpFGT84(LJWyidmx4byX4Knba]] )
+
+    storeDefault( [[Assassination AOE]], 'displays', 20261206.1, [[dSJYgaGFkPdsQwOI8qPKjkf0fLkBKu6JsHgjHWjHkVekvZukQBsiANu8tPQHsILsO6PGPcPRsizRqiz4i65OSwiu63QCCcLRJK9koVenykXHPAXi8yKAYKIlRQntsFgkgnbNMOXdL8APi3ccXUGqXUr1WGOJjHLbbptkW0Gq11iKABqP02HQ(oL6Cqi16GsX6LsnDLwUKUTIA2kCkcAaFqk4TUzcFvW3ftra6BMWxf8DHiaEjtsihYTeTK8dqeGjC2k47YuaYQC2RL4OpoiB)XG4id0eH2JVGS9htbcbm(8hqNXCgtY9vECRw077c0eHoNw4Qbq7vehxJIanGtvD0sYpabLQAG1Ry(v7XxylhFGErH2motxaFqk4TUzcFvWRetraIHSD7ghNDicWeoBf8kzkW6vm)QGVlebeJ6PEnTCYvECwMcSEfZVAp(cY2FmfieG2jx5X1E8nGcQvlGZzwTy8A9SdWeoB9UqeO6CmFlHNUPmfOjcThFdOGA1c4CMvlgVwp7a1FeOvNbTt8aL9QQSFr9kMFzXGmaw9QQSFr9kMFzXGmGtvDrk5FMcq7KR846CAHRgyQhfTxKbycNnoUgjTVxLLPaZsoGgdYanrO94lSLJpqVOqBgNPlGpS9sMc(UmfGjC26uvhhx9craXOEQVHY6tVYJhqCCnkc0aAKmYHxIws(bOdWeoBantbCQQlkUCdqo8YVgqsFCG0PLCmXi6aov1XXvp0sYpabLQAaXOEQxJ2JVGS9htbcbKCnsAFVQoNw4QbehxJIanqzVQk73wo5kpolgKbWQxvL9BlNCLhNfdYa(GuWbHZwbFxmfbMDSa0ykcig1t9AWrFCq2(JbXrgq8F8o7JbbKiGTfiGeBrmfbODYvEC9HedpqRodAN4bMDS0P2lgKb4uZ4OpolMIamHZg1Ry(LLPaRxX8RcELqeG(Mj8vbVsicWeoBWwU0c6u7LPamYFm0oCMqic0XDIXRjtbwVI5xDoTWvdm1JI2lsXX1Oiqdq7KR84Ap(cB54d0lk0MXz6cO5vDQXQR0Caqo3YQfDgZzmj3x5XXgRw08Qo1ydOE8nGcQvlGZzwTy8A9Sd4uvxNtlC1at9OO9IS5oTOb8HTxYuWRKPay1RQY(vNQ6XGmqzVQk7xDQQhdYaL9QQSFX(elgePiGK(4i27MJPq0bycNDlNCLhNfIaZow6DXGmGpifC9HTxYuW3ftraXOEQxFiXWNF(gGoqzmiccnazaSIbrkAGOduDoMhTK8d4eYHCldml56u7fdYamYFm0oCMqRBC1GgWJPiqnMIayIPiarmfzdaKpT0hY2(kpEmiiAeDGzjxVlMgeOSxvL9loUgjTVxLfdYay1RQY(fhxJK23RYIbzaFqk4GWzRGxjMIaKv5Sxl1E8fKT)ykqiGpifCuVI5xf8kXueGyiB3UXXzRpgHiaw9QQSFX(elMIamHZwNAVqeqmkjDtikjd2YXhGiat4SX(xsi5AKCmSmfy9kMF1E8nGcQvlGZzwTy8A9Sd4dsbh1Ry(vbFxmfbeJ6PEn44AK0(EvwMcqwF6BMWxDLMdaY5wwTOZyoJj5(kpo2y1cz9PVzcFd0Wx1PgBicig1t9AW(eltb8bPGRpS9sMcELykc4uvhi)XaxdJbzaMWzd2YLwqVlebODYvECThFbz7pMcecWKZKJxVVlgeYMa]] )
+
+    storeDefault( [[SimC Assassination: precombat]], 'actionLists', 20261206.2, [[daZncaGFb1bHkluGEOaMivfxeISrQICsOWnjYoPYqPkLLkLEQQPkfBfk62IAVO)svvdwqomLftupgstwHld2mvv(TsJgcNMKRlKEnu1Sv0UOkQDtyyc1XivlJuEgvj9CrUgvPABuvA7quJdk15Ok06OkX6Pky4cX5HsMUKLlvtD2W3ctWsaDAXA(QRf7RN14XHwQvKydD6SHxAhold88bqaO4LwKHmikkZ3ctWsaDAX6yRhZ7SmW)cSzHGhjHjpHbdYJHyOqTA78Iva8TqAJ2rHeByXJtwnvfw8PcSzHGxAhyADNLbEw0PXgEPD4SmWZhabGIxArgYGOOmFlmblb0PfRJTEmVZYaV32sTcEKeM8egmipgIHc1QTZlwbW3cPnAhfsSHfpoz1uvyXhzl1k4L2bMw3zzGNfDELn8s7WzzGNpacafV0ImKbrrz(J2vrkE(wycwcOtlwhB9yENLbEjRJhgHd5PThoKpGvi4rsyYtyWG8yigkuR2oVyfaFlK2ODuiXgw84KvtvHfF264HH)(TD)hGvi4L2bMw3zzGNflENLb(RYbchcxkzPKsyLAfEjCOiDaDZYwX)iaQYMkpyLAf0P5DpY7d4NfDwmils]] )
+
+    storeDefault( [[SimC Assassination: default]], 'actionLists', 20261206.2, [[daeFkaqiLIulcf5sQkLrHuOtHuWQeu6viLAwQkv2LGmmPkhtcwMe6zifzAkfrxdfv2gsr9nKsmoPIohkQY6KiZtvPQ7HsSpKs6GcSqPcpuv1evkcxuvjNuvHzIIYnrQ2jQAPsupLyQsL2QGQ9c9xuzWKCyQwmsESsMSQCzWMvk8zLQrRu60uETQIMTKUTq7w0VrmCuslxkpxX0v56OW2LQ67OOQgVGIZJsTELIK5Ruu7NuJfWUOugQGpaYxSxrAUqXE0COIOeSoJKd2f5lGDrHo5X7rafiH2oBUgSdj3IePSeEO8VfwFsN0hIqEifkYQzSEOaj02zhQb7qQv0wRyLydjHhhvfG3OvHvROrTIw0kARvNxH8c1hssKRXy2gY4G0PQWtRcRwrtAfnOvFtRkIszOc(aiFXEf6SqpucA7dkPhbwGeA7S5AWoKClsKYs49D99kdGfiH2o7qnyhsAZkXgscpoQkaVjS0iTq7ZRqEH6djjY1ymBdbPtvHxyPjA4BfrH3JakH7nZPQakFLovfEyhO8r(SLFKgkjjbukddHrBbd2fpucOSQDSrPV3mNQcOqN8c3B8EeqbsOTZMRb7qYTirklHhEiFrSlk0jpEpcOaj02zZDwe4ocx0dd3IePSeEO8VfwFsN0hIqEifkYQzSEOaj02zh6bByl70QVPv99M5uvieKqBNnxd2HKBrIuwcpukdvWha5l2RqNf6HsqBFqj9iWcKqBNn3zrG7iCrpmClsKYs49D99kdGfiH2o7qpydBz3367nZPQqiiH2oBUgSdj3IePSeEOW7raLW9M5uvaLVsNQcpSdu(iF2YpsdLKKakLHHWOTGb7Ihkbuw1o2O03BMtvbuOtEH7nEpcOaj02zZDwe4ocx0dd3IePSeE4H80e2ff6KhVhbuel(RvbZ4ZyPFgjlPvR3GY)wy9jDsFic5HuOugQGpaYxSxHol0dLG2(Gs6rGfMel(RvbZ4ZyPFgjlPvR3Wek8Eeq53RvTkyDgj1kMzZHYxPtvHh2bkFKpB5hPHsssaLYWqy0wWGDXdLakRAhBuwETY5RZijx1Mdf6Kx4EJ3JakIf)1QGz8zS0pJKL0Q1BWd53KyxuOtE8EeqrS4VwfmJpJL(zKSKw5eaL)TW6t6K(qeYdPqrwnJ1dfFDwFGdsiAWOv0QwveLYqf8bq(I9k0zHEOe02huspcSWKyXFTkygFgl9ZizjTYjatOW7raLYmsTkyDgj1kMzZHYxPtvHh2bkFKpB5hPHsssaLYWqy0wWGDXdLakRAhBuAmsoFDgj5Q2COqN8c3B8EeqrS4VwfmJpJL(zKSKw5eapKN5WUOqN849iGIyXFTkygFgl9ZizjTAoWR3w4HY)wy9jDsFic5HuOiRMX6HYCGxVTWluJSZaqPmubFaKVyVcDwOhkbT9bL0Jalmjw8xRcMXNXs)mswsRMd86TfEmHcVhbukZi1QG1zKuRyMnhkFLovfEyhO8r(SLFKgkjjbukddHrBbd2fpucOSQDSrPXi581zKKRAZHcDYlCVX7rafXI)AvWm(mw6NrYsA1CGxVTWdpKNMXUOqN849iGIyXFTkygFgl9ZizjTk6wEULO8VfwFsN0hIqEifkLHk4dG8f7vOZc9qjOTpOKEeyHjXI)AvWm(mw6NrYsAv0T8ClzcfEpcO871QwfSoJKAfZS5q5R0PQWd7aLpYNT8J0qjjjGszyimAlyWU4HsaLvTJnklVw581zKKRAZHcDYlCVX7rafXI)AvWm(mw6NrYsAv0T8ClXd5PfSlk0jpEpcOiw8xRcMXNXs)mswsR2WsB2IY)wy9jDsFic5HuOiRMX6HcnQvBAT68kKxiimJN7mS0pieKovfEA1M3SwTiK6JW8Zqqygp3zyPFqOgeDlhTIw1QIAfnGszOc(aiFXEf6SqpucA7dkPhbwysS4VwfmJpJL(zKSKwTHL2SLju49iGYVxRAvW6msQvmZMdLVsNQcpSdu(iF2YpsdLKKakLHHWOTGb7Ihkbuw1o2OS8ALZxNrsUQnhk0jVW9gVhbuel(RvbZ4ZyPFgjlPvByPnBXd57e7IcDYJ3JakIf)1QGz8zS0pJKL0kkgw9HY)wy9jDsFic5HuOiRMX6HYIePiCSsS8MqpydBzNwrRAvbTI2A15viVqEE2Yy1pJKHmoiDQk80QWQvf1QnVzTcsOTZo0d2Ww2PvFplAvrMtROTw13BMtvHqqcTD2CnyhsUfjszj8qPmubFaKVyVcDwOhkbT9bL0Jalmjw8xRcMXNXs)mswsROyy1htOW7raLFVw1QG1zKuRyMnhkFLovfEyhO8r(SLFKgkjjbukddHrBbd2fpucOSQDSrz51kNVoJKCvBouOtEH7nEpcOiw8xRcMXNXs)mswsROyy1hE4HcVhbuel(RvbZ4ZyPFgjlPvpydNr9qryfwMxTnLFgjr(ImhZdLnbSHZOEyh4Hi]] )
+
+    storeDefault( [[SimC Assassination: aoe]], 'actionLists', 20261206.2, [[d8ZpfaGFuDmGCqbAHaYdbutuuixeOAJIIYhffXLvDsQuUha9srr1Njr3ec7ek)KuIgTOQZlIwkj8uIPcrJNkPTsL40umBiTnrPA6k9CkTCu2La2R0FfPbJ0HvSys1JfAYq1MaWMfHrjkPtjkXQef0WifVgOClrbUnvTBq)gXWf0YiPEMOqnnrPCnsjCDQy7KKXrLQZrkvwNOiTEsPQ5rkP5lQyFIkDisPCbvKvuC0p2xm1AuNDqQ1K9aQRemUgc0wKfdurwbbbhB8VsfGZ)iyiiQU)WT6vKiZeUv0gNQ7KirGdvDiXhWjKtbGtJeVojnKyGRnq0HXoC50CbKtJHP(X1uB4H4vuC0p2xm1Aa5oinvWg)Raou1HeFfWHJo6XlqvCdIBIZsyvGe4RO4wIdlEBr2TsqDdQztw5qvhs8vqqWDzyyJ)v6wm1fzfeeCSX)kvaoze9ihMYV2cufGZ)iyiiQU)WT6vKiZeUvIeVojnKyGRnq0HXoC50CbKtJHP(X1uB4H4CkaCk7jy3MF0rpNcaNMvon07GUMquZzCQwbKtbXP5KdNYUFmqlNQva501eblDn(ZPzHtbGtZkNQno9UAhOshdC2JZP5KdNYUFmqlNQva501eblDn(ZPziNQMtZcNcaNUdt53aRX)0LKIBoNMbCk7(XaTCAUCA2QO4OFSVyQ1aYDqAQeKP0wjMmI(0Dyk)AbeufSX)kkCcxh2RaoC0rpEbQIBqCtCwcRcKaFff3sCyXBlYUvcQBqnBYkmNW1H9kii4UmmSX)kDlwgxKvqqWXg)Rub4Kr0JCyk)Alqvao)JGHGO6(d3QxrImt4wzh0d3awh99SeokFGdhD0JZPaWP29d6M)4byeLoNtbGtzpb728Jo65ua4uTXP3v7av6yGZE8kko6h7lMAnGChKMkbzkTvIjJOpDhMYVwabvbB8VsMmmgzFfWHJo6XlqvCdIBIZsyvGe4RO4wIdlEBr2TsqDdQztwr5WyK9vqqWDzyyJ)v6wSSvKvqqWXg)Rub48pcgcIQ7pCREfjYmHBLiXRtsdjg4AdeDySdxonxa50yyQFCn1gEiEffh9J9ftTgqUdstfSX)kGdvDiXxbC4OJE8cuf3G4M4Sewfib(kkUL4WI3wKDReu3GA2Kvou1HeFfeeCxgg24FLUftlkYkii4yJ)vQaC(hbdbr19hUvVIIJ(X(IPwdi3bPPc24FLmBGCQwMGtZCOr1Tvaho6OhVavXniUjolHvbsGVIIBjoS4Tfz3kb1nOMnzLedmLKifmOr1TvqqWDzyyJ)v62Tc24FfX4bMtdATJ1AGZAiWmLthYRiHpAguJ2pRHalMATq7QKrpX4GUfOUT]] )
+
+    storeDefault( [[SimC Assassination: build]], 'actionLists', 20261206.2, [[d4JBhaGFO6GkfluP0dbIjcKQUirvBKIkhtPAKef6Kev(mf6Luu19asUjLSta)ukvnAO0UqulLiEkQPIiNxkzRuuohHQAyeY2HITjLktxYZj1YjzVI)kfdgHdt1Ij4Xs1KvyteLSzGAueQOtrOcNgPxjLsVMcMTIUTs2nOFdz4uKLrKEgHQmnGu6AsP46uQVbKIXrOmEcvY6asL1tOsnpIcMprP2hrrxw1zpKcl5Z76haPIK2UDPIAhzPH30lkcQdPaShsHTqdaF9WHbb77gSqy(6WkcH5UIAQcRoy11yDH5dl5Z76haPI2fBxuyaF9WY4xiLcRB8HLh6cZpY2WYbh0Uxivyic(WsUgzR6xhsPcVrGoPvRWy)cPuyDJpSfAyMRa81dNkasdPWwObGVE4WG0Qppjxz8LoBddc23nyHW81HvecZDf1ufwDWQRX6cZJtilCIbQiRSnv2QtUODduOrCczHt49II5nh(f9ACczaNqkorBXj0VAeqqBnzkutncPEdcCJYXCiw0CuHL85D9dGur7ITlk8gLrD4ER(8nLRm(sdQ9Wa(6HLXVqkfw34dlp0fMFKTHLdoODVqQWqe8HLCnYw1VoKsfEJaDsRwHX(fsPW6gFyl0Wmxb4RhovaeVqkSfAa4RhomiyF3GfcZxhwrim3vutvybBWGjxyFZqDFmrQHUz8(PfzD5Dd4eYeu4esf)Ws(8U(bqQODX2ffgWxpS5Cior7bJtyEifZ1HLh6cZpY2WYbh0Uxivyic(WsUgzR6xhsPcVrGoPvRWGDydcCJbifZ1HTqdZCfGVE4uba0gsHTqdaF9WHbb77gSqy(6WkcH5UIAQcx(8WI8fxAhA0Mc96Kp0fMFGtilCcXjoX4c2GbtgZHJxLt22eoHSLnorhTeqnMquyPj3TvQdlCczau4esXjehHL85D9dGur7ITlkmGVEyl7Io96HLh6cZpY2WYbh0Uxivyic(WsUgzR6xhsPcVrGoPvRWl7Io96HTqdZCfGVE4ubOnHuyl0aWxpCyqW(UbleMVoSIqyUROMQWEVOyEZHFrVgNqM4e74eTfNq)QrabT1KPqn1iK6niWnkhZHyrZrfwYN31pasfTl2UOWa(6HnNdXjApyCcZdPyUoS8qxy(r2gwo4G29cPcdrWhwY1iBv)6qkv4nc0jTAfgSdBqGBmaPyUoSfAyMRa81dNkaTlKcBHga(6Hddc23nyHW81HvecZDf1ufUJwcOgtikS0K72k1HfoHmbfoH4Ht0wCIYNhwKh)MUQrxkVCJFrM2COlm)aNqw4eUQOG9Er2eIQrWgdqkMRjRCObCczckCI2GtiBzJtagzOrHkVOiyyjFEx)aiv0Uy7Icd4Rh2CoeNO9GXjmpKI56WYdDH5hzBy5GdA3lKkmebFyjxJSv9RdPuH3iqN0QvyWoSbbUXaKI56WwOHzUcWxpCQaaAcPWwObGVE4WG0Qppjxz8LoBddc23nyHW81HvecZDf1ufEGkYJ7JzRgtiQgbBgOIS6GvxJ1fMpSKpVRFaKkAxSDrH3OmQd3B1NVPCLXxAqThgWxpSLDrNE9WYdDH5hzBy5GdA3lKkmebFyjxJSv9RdPuH3iqN0Qv4LDrNE9WwOHzUcWxpCQaiwif2cna81dhgeSVBWcH5RdRiewYN31pasfTl2UOWa(6HTSl60RhwEOlm)iBdlhCq7EHuHHi4dl5AKTQFDiLk8gb6KwTcVSl60Rh2cnmZva(6HtLkmGVEyMUabNyJw7Anf6ffbbD4ec205imB6DQpPIBVOiyaK2gXpmO)GD7zLTPsaa]] )
+
+    storeDefault( [[SimC Assassination: cds]], 'actionLists', 20261206.2, [[dqujtaqisu2KagfvsofvsTksu5vkQWUqPHHuDmfzzsrptrvzAeuUMIQSnfv6BsHKXrf6CsHuRJevX8iO6EeP2hrYbPcwijYdPszIsHWfPsSrfvKtkfSsfvv9ssuvntsuLUjszNeAOKOQSub6PuMkv0wjG9c9xbnyvoSKfJIhlvtMuxgSzsQptcJMionQwTIQkVwrz2i52kSBL(nIHlLoUuiA5u1ZfA6IUorTDsY3Lc14Ps15jiRxrf18jq7xvJtOt0ccuqfbuSj9MZDQj95Y2enh6jNSr0jkoHorJgrlwdan0Ctc0NrJOcgWMidAw3ZBt0yKvRMLHIq0uYXKvU9pbf8VS8kGKn5dimjHAo8NWL(V5s)pbf8pnWiRwnRky1qMfRC7Fb(RtiuAsJxwv1YJsy9WO4B8pH)38qliqbveqXM0NCCIoAI1aqt5JKCYIMlBXqbAuj0Ay18ELepAlzb0ccrISVdr0jMO5adNINcHwlj5KfnAeTaLxSgaAyIInrNOrJOfRbGgAUjb6ZOrubdytKbnR75TjAAGrwTAwvWQHmlw5w0ccuqfbuSj9jhNOJMyna0uIIq0)nNK9cHMlBXqbAuj0Ay18ELepAlzb0ccrISVdr0jMO5adNINcHgdfHOdvl7fcnAeTaLxSgaAyIIZh6enAeTyna0qZnjqFgnIkyaBImOzDpVnrtdmYQvZQcwnKzXk3IwqGcQiGInPp54eD0eRbGMsGpc(z8vbAUSfdfOrLqRHvZ7vs8OTKfqliejY(oerNyIMdmCkEkeAmGpc(z8vbA0iAbkVyna0Weffg6enAeTyna0qZnjqFgnIkyaBImOzDpVnrtts2z8vrKPwGn59z8vXFb(tz)XiRwnlSQGLmyLB)lWFWcEfcXQb18op)tkP)BAE)nh)PQ88IHcyHf8kek0dkGnStgm8f0)PC)1jeknPXlRckctrf2jeknPXlRhgfFJ)PC)nXoHwqGcQiGInPp54eD0eRbGMd(ETWFojEpSjAUSfdfOrLqRHvZ7vs8OTKfqliejY(oerNyIMdmCkEkeALVxleMeVh2enAeTaLxSgaAyIIZdDIgnIwSgaAO5MeOpJgrfmGnrg0SUN3MOPbgz1QzvbRgYSyLBrliqbveqXM0NCCIoAI1aqt5LRqsg)B(lRvmGnrZLTyOanQeAnSAEVsIhTLSaAbHir23Hi6et0CGHtXtHqJIRqsgdNFYAfdyt0Or0cuEXAaOHjkox0jA0iAXAaOHMBsG(mAevWa2ezqZ6EEBIwwEfqYM8beMKqnh(t4)1jdgsylHVzKvdQ5DE(NY93e78(tqb)Zv)1jdgsylHVzKvdQ5DE(Nus)xVnCuUhgBHv)NRrliqbveqXM0NCCIoAI1aqJw5Nb6)Mte)FncOsjO5YwmuGgvcTgwnVxjXJ2swaTGqKi77qeDIjAoWWP4PqOnk)mqhQM4d1qLsqJgrlq5fRbGgMOyJcDIgnIwSgaAO5MeOpJgrfmGnrg0SUN3MOPS)YIc2KfCpwRcz(wjWcBXqb6)euW)0KK1l3MYEGn59z8vbAbbkOIak2K(KJt0rtSgaAcaRgYSqZLTyOanQeAnSAEVsIhTLSaAbHir23Hi6et0CGHtXtHqtfSAiZcnAeTaLxSgaAyIIoIorJgrlwdan0Ctc0NrJOcgWMidAw3ZBt0u2FridziRCKn5GVj9qH12)tQ)O)xG)C1FTEqvOIUMDI1l3MYE4Va)PjjRxUnL9aRhgfFJ)j1Fc7V54pH9NY9xVnCuUhgBHv)xG)u2FXekQucOz9efYWFck4FAsYQO8EscSTdzQK3sXb)Fs930Fb(tz)1jeknPXlRQA5rjSYT)f4pgz1QzJYmj4vlRayLB)Z1OfeOGkcOyt6toorhnXAaO5I7XAviZ3kb0CzlgkqJkHwdRM3RK4rBjlGwqisK9DiIoXenhy4u8ui0a3J1QqMVvcOrJOfO8I1aqdtuSrJorJgrlwdan0Ctc0NrJOcgWMidAw3ZBt0IqgYqw5iBYbFt6HcRT)Nu)r)Va)PjjRIY7jjW6HrX34Fs9xt6)f4pnjz9YTPShy9WO4B8pP(ty)nh)jS)uU)6THJY9WylSA0ccuqfbuSj9jhNOJMyna0CX9yTkK5BLaAUSfdfOrLqRHvZ7vs8OTKfqliejY(oerNyIMdmCkEkeAG7XAviZ3kb0Or0cuEXAaOHjkorhDIgnIwSgaAO5MeOpJgrfmGnrg0SUN3MOLLxbKSjFaHjjuZH)eU0)nx0ccuqfbuSj9jhNOJMyna0eOwEucAUSfdfOrLqRHvZ7vs8OTKfqliejY(oerNyIMdmCkEkeAQQLhLGgnIwGYlwdanmrXPj0jA0iAXAaOHMBsG(mAevWa2ezqZ6EEBIwwuWMSlxHKmMf1mWZcBXqb6)c8NY(llkytwW9yTkK5BLalSfdfO)lWFDYGHe2s4Bgz7YEpS5Fsj9F92Wr5EySfw9Fb(BuBsbHAzFLCY(N0)r)Va)Pbgz1QzvbRgYSyLBrliqbveqXM0NCCIoAI1aqtGA5rjO5YwmuGgvcTgwnVxjXJ2swaTGqKi77qeDIjAoWWP4PqOPQwEucA0iAbkVyna0WefNAIorJgrlwdan0Ctc0NrJOcgWMidAw3ZBt0YIc2KD5kKKXSOMbEwylgkq)xG)YIc2KfCpwRcz(wjWcBXqb6)c8xNmyiHTe(Mr2US3dB(Nus)xVnCuUhgBHv)xG)g1MuqOw2xjNS)j9F0)lWFDcHstA8YcUhRvHmFRey9WO4B8pH)3eAbbkOIak2K(KJt0rtSgaAculpkbnx2IHc0OsO1WQ59kjE0wYcOfeIezFhIOtmrZbgofpfcnv1YJsqJgrlq5fRbGgMO408HorJgrlwdan0Ctc0NrJOcgWMidAw3ZBt0YIc2KnkZKGxTScGf2IHc0)f4pOrkZBBbn7O2KccjQdtjq4OIj4dRySIr((xG)C1FAGrwTAwvWQHmlw52)euW)YYRas2KpGWKeQ5WFc)Vj6)56)c83O2Kcc1Y(k5K9pP)JoAbbkOIak2K(KJt0rtSgaAculpkbnx2IHc0OsO1WQ59kjE0wYcOfeIezFhIOtmrZbgofpfcnv1YJsqJgrlq5fRbGgMO4KWqNOrJOfRbGgAUjb6ZOrubdytKbnR75TjAzrbBYgLzsWRwwbWcBXqb6)c8NY(dAKY82wqZoQnPGqI6WuceoQyc(WkgRyKV)f4pL9xmHIkLaAwprHm8xG)0KKvr59Key9GApeLumuWFb(Zv)5Q)QEYvbHWcdoe)t4s)389xG)6KbdjSLW3mYQb18op)tkP)B6V54VQNCvqiSWGdX)C9Fck4FU6VQNCvqiSWGdX)Ks6)e2Fb(RtgmKWwcFZiRguZ788pPK(pH9NR)Z1OfeOGkcOyt6toorhnXAaOjqT8Oe0CzlgkqJkHwdRM3RK4rBjlGwqisK9DiIoXenhy4u8ui0uvlpkbnAeTaLxSgaAyIItZdDIgnIwSgaAO5MeOpJgrfmGnrg0SUN3MOLffSjBusPjnounPlhzHTyOa9Fb(tv55fdfWcl4viuyYhqyschL7HDYGHVG(pPK(VM)f4VozWqcBj8nJSAqnVZZ)Ks6)egAbbkOIak2K(KJt0rtSgaAculpkbnx2IHc0OsO1WQ59kjE0wYcOfeIezFhIOtmrZbgofpfcnv1YJsqJgrlq5fRbGgMO40CrNOrJOfRbGgAUjb6ZOrubdytKbnR75TjAU6VozWqcBj8nJSAqnVZZ)Ks6)A(NGc(3O2Kcc1Y(k5K9pH)hD2M)f4VozWqcBj8nJSAqnVZZ)Ks6)M(Z1)f4pnjz9YTPShy9WO4B8pP(ZX)c8xNqO0KgVSQGvdzwSEyu8n(Nu)nr)pbf8VS8kGKn5dimjHAo8NWL(V5IwqGcQiGInPp54eD0eRbGMtI78(FkrvAanx2IHc0OsO1WQ59kjE0wYcOfeIezFhIOtmrZbgofpfcTK4oVhYqvAanAeTaLxSgaAyIItnk0jA0iAXAaOHMBsG(mAevWa2ezqZ6EEBIMR(RtgmKWwcFZiRguZ788pPK(VM)jOG)nQnPGqTSVsoz)t4)rNT5Fb(RtgmKWwcFZiRguZ788pPK(VP)C9Fb(tz)ftOOsjGM1tuid)f4px9NY(RtiuAsJx2K4oVhYqvAG1dLwO)euW)u2FzrbBYMe359qgQsdSWwmuG(Va)XiRwnlSQGLmyLB)Z1)jOG)LLxbKSjFaHjjuZH)eU0)nnp0ccuqfbuSj9jhNOJMyna0u(5RIitTaAUSfdfOrLqRHvZ7vs8OTKfqliejY(oerNyIMdmCkEkeAZ4RIitTaA0iAbkVyna0Wet0eRbGMXhU9NdXyfJ8TsozvE(RRJOzTqNxu85CLCYIInNxJgTgbOUKPsujmre]] )
+
+    storeDefault( [[SimC Assassination: finish]], 'actionLists', 20261206.2, [[dSJkhaGFHdIQQfsvXdPkzIOk4IiP2iIGojIu7srxg6MKIDsQUNkQrrvPrJQYsvrEQutvfCEKKTIiz8OkzyivdNkTnuf10v65Q0YjzVe)LkgSOdRQflPhRWKrytuvTza(Sk0POk1Pr5vic8AeLMnq3wIDt53GogP0YqINHQitdrX1OkCDuz7aACiIohQcToeHA9iczEufnFKY(quDiuLArRCq6tii(xu0PqNcpRLcDEEsrA(hldAx5GORvoiTgiH(xqPL2l(Wbz1abIf0wPkDpum3v6bSuHoUqMT35GtPqBJK8Zr6H0Nqq8VOOtHUwsQLU06FbLMhWF5lssOcwIK)keikn12xbrcXhPjTrWg)cvsBqdL(eEHCQbELdYkn)vgiBPsAc8x(CaOGfNVcbIsRbsqQxP)fuAzfDkYbP1aj0)ckT0EXhoiRgiqSG2kvP7HI5UsVpiA78TLnyU)YG2eTVcIer6pYbSuHoUqMT35GtPqBJK8Zr6rK(J03i9nscSYbaWCH8InCQGpbo5CJ0FKvoaaMazkoq0whxi7cT7uHLNz3i9mskr6DK0Ofz5TfeDi4u)YGwKKFos6tkrsJwKvoaaMazkoq0whxi7cT7uHLNz3i9ms6tkrsJwKOHQJunjqaSbBJ0ZZrsXJijbrc8vSVcIt0q1rQCu4r0CgWsLzirKEl9jee)lk6uORLKAPlT(xqPP2aIgSin12xbrcXhPjTrWg)cvsBqdL(eEHCQbELdYkn)vgiBPsA0aIgSiTgibPEL(xqPLv05j5G0AGe6FbLwAV4dhKvdeiwqBLQ09qXCxP3heTD(2Ygm3FzqBI2xbrIi9h5awQqhxiZ27CWPuOTrs(5ijtK(JK3rw5aaycKP4arBDCHSl0UtoxPpHG4FrrNcDTKulDP1)ckn1gq0GfPP2(kisi(inPnc24xOsAdAO0NWlKtnWRCqwP5VYazlvsJgq0GfP1aji1R0)ckTSIozKdsRbsO)fuAP9IpCqwnqGybTvQs3dfZDLM3rUpiA78TLnyU)YG2eTVcIer6psFJCalvOJlKz7Do4uk02ij)CKEejnAroGLk0XfYS9ohCkfABKKFosYeP)i5DK(g5(GOTtceDrLZDv)(hXYeTVcIer6psEh5fxNk04UZLHkT8OdzChrsEK0J07i9os)r6BKeyLdaGjq0iWD)jNBK0Ofjbw5aayUqEXgovWNaNCUrsJwKL3wq0HGt9ldArs(5iPpPejnArsGvoaaMxo1r0bcWzH8Iz3PclpZUr6zK0NuIKgTirdvhPAsGayd2gPNNJKIhrscIe4RyFfeNOHQJu5OWJO5mGLkZqIi9w6tii(xu0Pqxlj1sxA9VGstTbenyrAQTVcIeIpstAJGn(fQK2Ggk9j8c5ud8khKvA(Rmq2sL0ObenyrAnqcs9k9VGslRO7HCqAnqc9VGslTx8HdYQbcelOTsv6EOyUR07dI2orWVcv)IoUGVzm74eTVcIer6psFJCalvOJlKz7Do4uk02ij)CKKjsA0ICFq02jYR7Bh5y2V4eTVcIer6pYbSuHoUqMT35GtPqBJK8ZrYtr6DK(JSYbaWeb)ku9l64c(MXSJtfwEMDJ0ZiPpPi9jee)lk6uORLKAPlT(xqPP2aIgSin12xbrcXhPjTrWg)cvsBqdL(eEHCQbELdYkn)vgiBPsA0aIgSiTgibPEL(xqPLvwP1)ckDZkEfj)37FVm7xg0iXrcGzSlFs3U4G9Gms0VmOj6u8GhLMhqaph4k(iRia]] )
+
+    storeDefault( [[SimC Assassination: maintain]], 'actionLists', 20261206.2, [[deK6jaqiPiBcHgfrPtHOAvsPkVIkf1TKsL2fvzyuHJPswgv0ZKsfttLQUMuu12OsPVjfLmovQCoPOO1jffMhI09Ks2hcCqeLfsu1dPs1eLIsDrvkTrQuKpsLcNeaUjvYoPQgQuuzPc4PsMQuyRaO9I6VkvdM0HvSyb9yPAYaDzOnRsXNb0OreNgPxdqZwf3wj7wv)g0WvklNWZfA6IUor2orX3Lsz8iOZtuz9sPQMVaTFkZxCdUcGhCIi770Ht3E50HB9CYfz9Kc)i3G9V4gC5cc6plKlUCNeSdOlOm4c)Kd5Q6c6wYvoh8tpKW48aLO)KOh(t4bbnLOPYAQSM2HRq4(gK(z0Rlje4NMsqlt7B7RHW94g(GMs00oeEaHT9EiHX5bkr)jrpbUg6hnLutVmLCtdg0uznTjttAhq6d0uIMkRPjDHMsGPxomnyqt7WviCFds)m61Lec8ttjOLPon1nB6is6ntp9KeaX9eUdi9C8O74pHhe0uYnLCtjNRa4bNiY(oDCD3LdU8NfYvaPTusGCD7pHheKLNla8G0(Kqbxp8rUcGrOKOJrUbNCrwi9qt54siTLscKlxqqaoc)zHCXj77KBWLliO)SqU4YD56hSXiaIzKLNl3jb7a6ckdUWp5qUQUGULC1HRq4(gK(z0Rlje4NMsqltV3uIMkWBeyKKj8GMs0uznDBjDs62HIctjTLPxMgmOPcCn0pAkPTmnPDa3t6cnLCtjAQSM2KPiHX5bkr)jrqtdg0ubUg6hnL0wMM0oG7jDHM2EM60uYnLOP5iaIPxsx4Ec3bPOPTRPcCn0pAkbM6wUcGhCIi770X1Dxo4ImbWixD56hCphbqmJTU4YFwixbK2sjbY1T)eEqqwEUaWds7tcfC9Wh5kagHsIog5gCYfzH0dnLJlH0wkjqUCbbb4i8NfYfNSF7Wn4Yfe0FwixC1Cq4Xnbf(iHjlpxUtc2b0fugCHFYHCfap4er23PJR7UCWfzcGrUUbk2FKWS1fx(Zc5Q5GWJPbWius0rUU9NWdcYYZfaEqAFsOGRh(ixbWius0Xi3GtUilKEOPCCTbHNDbgHsIoYLliiahH)SqU4K9VNBWLliO)SqU4YD56hSXiaIzKLNl3jb7a6ckdUWp5qUQUGULCjRPnzAoh8tVOuyIIBKaIE4pHhe00GbnTjtL10oeEaHT9EYmpnsIN0MPenTdHhqyBVNm4dIzoEcCn0pAkPTm9Etj3uYnLOPD4keUVbPFg9aXBODAAkbTm9YuIMkWBeyKKj8GMs0uznDBjDs62HIctjTLPxMgmOPcCn0pAkPTmnPDa3t6cnLCtjAQSM2KPiHX5bkr)jrqtdg0ubUg6hnL0wMM0oG7jDHM2EM60uYnLOP5iaIPxsx4Ec3bPOPTRPcCn0pAkbMEpxbWdorK9D646UlhCrMayKRUC9dUNJaiMXwxC5plKl3yecyICD7pHheKLNla8G0(Kqbxp8rUcGrOKOJrUbNCrwi9qt54c4ieWe5YfeeGJWFwixCY(np3Glxqq)zHCXL7KGDaDbLbx4NCixvxq3sUIyUhcFPOxsrHth73V1nLatDykrtZ5GF6HegNhOe9Ne9WFcpiOPenDtGYSdSd6D5jK2sjbAkrt7q4be227HegNhOe9Ne9e4AOF0usn9YuIMkRPnzAhcpGW2EpzMNgjXtAZ0GbnnPl0ucm9YPPKZva8GtezFNoUU7Ybx(Zc5YngHaMix3(t4bbz55capiTpjuW1dFKRayekj6yKBWjxKfsp0uoUaocbmrUCbbb4i8NfYfNSVB5gC5cc6plKlUCNeSdOlOm4c)Kd5Q6c6wYvtMgXCpe(srVKIcNo2VFRBkbM6WuIMMZb)0djmopqj6pj6H)eEqqtjAQSM2HWdiST3djmopqj6pj6jW1q)OPKAQttdg00oeEaHT9EYmpnsINaxd9JMsQPonLOPDi8acB79qcJZduI(tIEcCn0pAkPMEVPKBkrtt6cnLatVCYva8GtezFNoUU7Ybx(Zc5YngHaMix3(t4bbz55capiTpjuW1dFKRayekj6yKBWjxKfsp0uoUaocbmrUCbbb4i8NfYfNSFZIBWLliO)SqU4YDsWoGUGYGl8toKRQlOBjxnzAoh8tpKW48aLO)KOh(t4bbnLOPD4keUVbPFg96scb(PPe0Y02XuIM2KPjTdi9bAkrtxZNhChusmjf(M2YuhMs00CeaX0lPlCpH7Gu0ucm1TCfap4er23PJR7UCWL)SqUciTLscKRB)j8GGS8CbGhK2Nek46HpYvamcLeDmYn4KlYcPhAkhxcPTusGC5cccWr4plKlo5Kl)zHCv0L7MswmoXi9NKc)MHPRH(5qFUQnStNdT9NKcF23zZ3m5QzJ3msNKLNtMba]] )
+
+    storeDefault( [[SimC Assassination: stealthed]], 'actionLists', 20261206.2, [[d4JJkaGFLoiOyHGspebMiPuQlsQQJbWhbeDzvNui19eQ(SumAeYnbv7KeNxOmEekFNukAPKkpLYujuBNuYwfs2gPkMovpxWYr60OmBPAyiYEH(lqoeGQdlzXe8yrnzq2eHSzeLrrkvNsiYQeIQDjLEnc6wKQ0Tfz3O63enCGAzKINrkfMgcvxdqORtsFJukzCcHZbiyDcrP1lefZdqz(as7dr1GvmcafJMU3FfoQOHKg9aqdj90QbnyYotYdOyubakgn4siLkD0qJaIEMq4sTE6ChfqZYugyhnV6N7TbIkiP2eezYSAO98sOFODeTdK0BBkkv6V1zzcz8g009(RWrfnKaebasOPuPJgCvN1l)OPpVe6hcHfTO5qSC5skACj)OP7bPkn)akgD0GrG1zEm0sQoRx(rdUekQIQuPJg6OIgumAWLqkv6OHgbXY9lUOn3diSOrarptiCPwpDUJcOzzkdSJMx9Z92GQGFkzQnV98sOFODeTtwMeKGalzCp0cDYyzMVd5X3bWoI2jChKGKRgAD2PAibI4GZ7q(oK2r0oAFhTVdK0BBkkv6VL(uX4HDaw8DaOn2r0oaFhOlOsgzTUKySmiHEb9wvW7ePDakq3bCsT7mWD2P7aS47ayNiTJODa(oNyHI3OY4LFi009(RWrfnKaebasObdTjGwowUFqErBUhIdanLkD0aYIsL(rtFEj0peclArZHy5YLu04s(rt3dsvA(bum6ObJaRZ8yO1uuQ0pAWLqrvuLkD0qhv0gOy0GlHuQ0rdncIL7xCrBUhqyrJaIEMq4sTE6ChfqZYugyhnV6N7Tbvb)uYuBE75Lq)q7iANSmjibbwY4EOf6KXYmFhYJVdGDeTdW3jChKGKRgAD2PAibI4GZ7q(oK2r0o0tg9bIkH(3r0oAFhGVZjwO4nQmE5hAhGc0DOpvmEyhGfFhNLjeKZsFNiFhn7ePDeTJx0M7TolDqUeee77O3DOpvmEyhY3rdA6E)v4OIgsaIaaj0GH2eqlhl3piVOn3dXbGMsLoAazrPs)OPpVe6hcHfTO5qSC5skACj)OP7bPkn)akgD0GrG1zEm0Akkv6hn4sOOkQsLoAOJkehfJgCjKsLoAOrqSC)IlAZ9aclAeq0ZecxQ1tN7OaAwMYa7O5v)CVnOk4NsMAZBpVe6hAhr7KLjbjiWsg3dTqNmwM57qE8DaSJODa(oH7GeKC1qRZovdjqehCEhY3H0oI2H(uX4HDaw8DaqAhr7aoP2Dg4o70Daw8DaSJODa(oNyHI3OY4LFODeTJx0M7TolDqUeee77O3DOpvmEyhY3rdA6E)v4OIgsaIaaj0GH2eqlhl3piVOn3dXbGMsLoAazrPs)OPpVe6hcHfTO5qSC5skACj)OP7bPkn)akgD0GrG1zEm0Akkv6hn4sOOkQsLoAOJkarumAWLqkv6OHgbXY9lUOn3diSOrarptiCPwpDUJcOzzkdSJwwMeKGalzCp0MvP0Z9Dip(oeFhr7qpz0hiQe6Fhr7O9DaNu7odCND6oal(oa2bOaDh6tfJh2byX3Xzzcb5S03js7iAhTVdW35elu8gvgV8dTdqb6o0NkgpSdWIVJZYecYzPVtKVJMDI0oI2XlAZ9wNLoixccI9D07o0NkgpSd57Oh009(RWrfnKaebasObdTjGwowUFqErBUhIdanLkD00Pc2vPhn95Lq)qiSOfnhILlxsrJl5hnDpivP5hqXOJgmcSoZJHgvfSRspAWLqrvuLkD0qhv0dkgn4siLkD0qJaIEMq4sTE6ChfqZYugyhnV6N7TNyHI3OY4L)2ZlH(H2r0oE1p3B5SgI8GxDcpT98sOFODeTJx0M7TolDqUeee77O3DOpvmEyhY3rpOP79xHJkAibicaKqtPshnDQGDv6rtFEj0peclArZHy5YLu04s(rt3dsvA(bum6ObJaRZ8yOrvb7Q0JgCjuufvPshn0rfTfkgn4siLkD0qJaIEMq4sTE6ChfqZYugyhTSmjibbwY4EOnRsPN77qE8DYGbLkIbka(Ci009(RWrfnKaebasOPuPJM(CToxMqtFEj0peclArZHy5YLu04s(rt3dsvA(bum6ObJaRZ8yODUwNltObxcfvrvQ0rdDujcumAWLqkv6OHgbe9mHWLA905okGMLPmWoAaFhV6N7Tbvb)uYuBE75Lq)q7iAhVOn3BDw6GCjii23rV7qFQy8WoKVdXrt37Vchv0qcqeaiHMsLoAazrPs)OPpVe6hcHfTO5qSC5skACj)OP7bPkn)akgD0GrG1zEm0Akkv6hn4sOOkQsLoAOJkabumAWLqkv6OHgbe9mHWLA905okGMU3FfoQOHeGiaqcnLkD0GR6SE5hn95Lq)qiSOfnhILlxsrJl5hnDpivP5hqXOJgmcSoZJHws1z9YpAWLqrvuLkD0qhD0uQ0rZyjc2bMqOcbgVCMKhz3j4V6orhcnd8ZSQZImLZKCurdqeiGM2(KvQDhHfDeba]] )
+
+    storeDefault( [[SimC Outlaw: precombat]], 'actionLists', 20261206.2, [[dud0daGFf1bbHfsL8qQstee5IiKncIYjrq3eL2Pq)KkudLkilvQ6PqtLQARiWUOI8BGHtL66OONlL9s(lIAWkYHfTyq9yjnzuDzvBgHADOqz0s40umDLEnvXSP0Tvy3inmj6ysLLbspdfQMgvixJkqBJkQTJinouW3PcQZJiwpvalxW9qHyFGO6qOqA1jFH93(SDfHwc15oOLo7euHq6eNmTRCjeD)QjTghixdGQiuNlfgZXfIMH35jhZCTPdZyZtUdVcgW5keI6Aa0M8vSt(cHa2ynljcB7t7wiKfWJ54cf2)gGzO(M81kS)2NTRi0Yog6kfsiLBQ5cccPa6fgZXfI7t7wi0BXREybK(XPRGfYc4eKHyoUqHerty75YLwfHkFHqaBSMLeHUbRbqfYc4XCCHc7FdWmuFt(Af2F7Z2veAzhdDLcjKYn1CbbHua9cJ54cDiWAauHElE1dlG0poDfSqwaNGmeZXfkKiAcBpxU0QiJlFHqaBSMLeHJm45CYedcK5p3cHSaEmhxOW(3amd13KVwH93(SDfHw2XqxPqcPCtnxqqifqVqSgmUxHcJ54czZGNZNNGmqyEcsp3cHElE1dlG0poDfSqwaNGmeZXfkKiAcBpxU0QOJKVqiGnwZsIWaWAjVfNmmG(MqwapMJluy)BaMH6BYxRW(BF2UIql7yORuiHuUPMliiKcOxiwdg3RqgDEAt7PRtnRPEYjLtMBQ3Ptty75cJ54c7bw78KFXNNCbOVj0BXREybK(XPRGfYc4eKHyoUqHerty75YLwfDq5lecyJ1SKiSYm0ozaXK3ItMhEYHTj)nHSaEmhxOW(3amd13KVwH93(SDfHw2XqxPqcPCtnxqqifqVqSgmUxHvWagq2nWq3Mt8tSPA25jiNrMNCKWyoUqVmdTpp5yINN8l(8eKcp5W2K)MqVfV6Hfq6hNUcwilGtqgI54cfsenHTNlxA1Qvca]] )
+
+    storeDefault( [[SimC Outlaw: default]], 'actionLists', 20261206.2, [[duu8uaqiPQAruKAtaXOeOoLaSkkcvVIIOMLIs1UiLHrrDmuyzkQEgfHmnPs5AkkzBuK03uukgNGQZjvQK1POyEck3tQK9rrWbLkwOKWdLKMifjUOuL2ifHYhLkv4Ksv8sPsLAMue5MOODsHFkvLLkP6PunvjLTkG2l0Fbmychw0IL4XszYcDzvBwr(mqA0cYPb9AbYSrCBf2nQ(nsdhOoUIsPLtYZP00v66O02jv9DjrJxQu15jvA9sLkA(Kk2prJmWAOx)KN2JgZnp3uzm3SPQnhDt5tjlzXkq3b)gmjWUZCHuoAm3unJUroo6oCuvk6JDjzLZifXpLSKf9oTfs5wSgAWaRHENcKaxDrxFQGzHC0zsJg54OR2cG6kkHGE9BPSQ2TynCrV(jpThnMBMr4mmJEp8iSLlvHoNYp6DuGArNNJ3LAlaQROeYSRpjSVR(3KC(QzjW2bsEeicBx78SqEeKc70KgHMXhbIW21ybdsWQTauyNMSHnxhDcwTfGc70KnSUbs)f2PjTvXEGYtfKdQgl4acaDVPGGx07xk2KC(QzjW2bsEeicBx78SqEukarkkSttAeAgFeicBxJfSuaIueSuO2cqHDAYkfHjfZLcD0rkcwkuBbOWonzLIWKIUjfGif9lff2PjTvXEGYtfKdQglyPiaPia0nYXrpWubZc5Oxn0BbXKQ)JZxSGotAmWuzKJJUAlaQROec69YZc5rScCrJ5yn07uGe4Ql66tfmlKJotA0ihhDRfG1(SqoaNQUIsiOx)wkRQDlwdx0RFYt7rJ5MzeodZO3dpcB5svOZP8JEhfOw0554DzTaS2NfYb4u1vucz21Ne23vWn6OqbatH81gw3m5njNVAXFWxbyxvUjOFODEwipga6EtbbVOhSu0OJcfamfYxRwJvPoFLIWKIUjfMSuSj58vl(d(ka7QYnb9dniW5zH8Ouea6g54OhyQGzHC0Rg6TGys1)X5lwqNjngyQmYXr3AbyTplKdWPQROec69YZc5rScCrdtewd9ofibU6IU(ubZc5OZKgnYXr3AbyTplKJE9BPSQ2TynCrV(jpThnMBMr4mmJEp8iSLlvHoNYp6DuGArNNJ3L1cWAFwiF21Ne23vWBsoF1s(cBqW5cPCTZZc5rqA0rHcaMc5RnSzfGo6eC)BsoF1s(cBqW5cPCTZZc5rqcoy9PcMfY1uBbqDfLqaPrhfkaykKV2W6MjVj58vl(d(ka7QYnb9dTZZc5Xa0rNG7xFQGzHCn1wauxrjeq0NkywixZAbyTplKdWPQROesabea6EtbbVOhSuSj58vl5lSbbNlKY1oplKhLcqKIgDuOaGPq(A1ASk15RueMumlPiaPqhDKIGLI(LInjNVAjFHni4CHuU25zH8OuaIueSueSuOpvWSqUMAlaQROeIuaIu0OJcfamfYxRwJvPoFLIWKIUjfMSuSj58vl(d(ka7QYnb9dniW5zH8OueGuOJosrWsr)sH(ubZc5AQTaOUIsisbisH(ubZc5AwlaR9zHCaovDfLqKIaKIaKIaq3ihh9atfmlKJE1qVfetQ(poFXc6mPXatLroo6wlaR9zHC07LNfYJyf4IgDdRHENcKaxDrVLecq2wiLdqG2fDM0Oroo6oCuvk6JDjzLZifLj0RFlLv1UfRHl61p5P9OXCZmcNHz07HhHTCPk05u(rVJcul68C8UmTdhvLI(yxsw5msrzY0OBKJJE1KqKIoTfs5sHjbTl6vd9wqmP6)48flOZKgdmvg54O7WrvPOp2LKvoJuuMqVxEwipIvGlAmlSg6DkqcC1f9wsiazBHuoabAx0zsJg54O7WrvPOp2LKvoJu0Iw0RFlLv1UfRHl61p5P9OXCZmcNHz07HhHTCPk05u(rVJcul68C8UmTdhvLI(yxsw5msrlAnn6g54OxnjePOtBHuUuysq7IE1qVfetQ(poFXc6mPXatLroo6oCuvk6JDjzLZifTOf9E5zH8iwbUOHPI1qVtbsGRUO3scbiBlKYbiq7IotA0ihhDhoQkf9XUKSYzKc7(KSHqV(Tuwv7wSgUOx)KN2JgZnZiCgMrVhEe2YLQqNt5h9okqTOZZX7Y0oCuvk6JDjzLZif29jzdzA09MccEr3UpjBOh1uuqzVuOJosrJsjrALCn9jhAdPXcwk0rhPOrPKiTsUMnugPvoojQXcgDJCC0RMeIu0PTqkxkmjODrVAO3cIjv)hNVybDM0yGPYihhDhoQkf9XUKSYzKc7(KSHqVxEwipIvGlAmBWAO3PajWvx0Jp3qatk6ailu9hDM0Oroo6Ox)wkRQDlwdx0RFYt7rJ5MzeodZO3dpcB5svOZP8JU3uqWl6NFfO6QTWXbwkWi7EPWeKI5sbisr)sH(ubZc5AwlaR9zHCaovDfLqq3ihhDt55gskmXu0Hu0Pq1F0Rg6TGys1)X5lwqNjngyQmYXrh9E5zH8iwbUOr4yn07uGe4Ql6wWkiFrNjnAKJJo61VLYQA3I1Wf96N80E0yUzgHZWm69WJWwUuf6Ck)O7nfe8I(NTSqWGFuBdPYUhAbwfSfKvxGv9mALcqKIc70Kw85gcysrhazHQ)ASGLcqKIc70Kw85gcysrhazHQ)AQpsi3kfH1LuywJXSq3ihhDhScYx0Rg6TGys1)X5lwqNjngyQmYXrh9E5zH8iwbUOr3fwd9ofibU6IEgvNNei)akwBi0zsJg54OJE9BPSQ2TynCrV(jpThnMBMr4mmJEp8iSLlvHoNYp6EtbbVOxyNM0Ip3qatk6ailu9xJfSuaIuuyNM0Ip3qatk6ailu9xt9rc5wPiSUKcZAmMf6g54O3jQopjq(LI6S2qOxn0BbXKQ)JZxSGotAmWuzKJJo69YZc5rScCrdgMXAO3PajWvx0Tey7ajpceHTJotA0ihhD0RFlLv1UfRHl61p5P9OXCZmcNHz07HhHTCPk05u(r3Bki4f9(Lc9PcMfY1Swaw7Zc5sbisrHDAsZsGTdK8iqe2UM6JeYTsrysXMkq)QTWXbwkqeEPaePOWonPzjW2bsEeicBxt9rc5wPimPiyPGHuyYsrJokuaWuiFTAnwL68vkcqkmXLcgAHlfGif9lff2Pjnlb2oqYJary7AWbyfv)Jsbisr)srHDAsJqZ4Jary7ASGr3ihhDNaBxk6WJsHPaBh9QHEliMu9FC(If0zsJbMkJCC0rVxEwipIvGlAWGbwd9ofibU6IULaBhi5rGiSD0zsJg54OJE9BPSQ2TynCrV(jpThnMBMr4mmJEp8iSLlvHoNYp6EtbbVOxyNM0i0m(iqe2UglyPaePOrhfkaykKVwTgRsD(kfMqxsrdmWi7Eal4ZJsbisrWsr)srHDAsZsGTdK8iqe2UgCawr1)OuOJosrHDAsZsGTdK8iqe2UM6JeYTsrysr3KIaq3ihhDNaBxk6WJsHPaBh9QHEliMu9FC(If0zsJbMkJCC0rVxEwipIvGlAWyowd9ofibU6IULaBhi5rGiSD0zsJg54OJE9BPSQ2TynCrV(jpThnMBMr4mmJEp8iSLlvHoNYp6EtbbVOxyNM0Sey7ajpceHTRbhGvu9pkfGiff2Pjnlb2oqYJary7AQpsi3kfH1LumxkarkA0rHcaMc5RvRXQuNVsHj0Lumxkark6xkkSttAeAgFeicBxJfm6g54O7ey7srhEukmfy7Oxn0BbXKQ)JZxSGotAmWuzKJJo69YZc5rScCrdgMiSg6DkqcC1fDfLqa2qhOq53IotA0ihhD0RFlLv1UfRHl61p5P9OXCZmcNHz07HhHTCPk05u(r3Bki4f9(Lc9PcMfY1Swaw7Zc5sbisrWsXMkq)QTWXbwkqeEPWeKI5MLcD0rkkSttAkkHaSHoqHYVvt9rc5wPimPytfOF1w44alficVueGuaIueSuuyNM0uucbydDGcLFRM6JeYTsryDjfMiPqhDKc9PcMfY1uBbqDfLqKIaq3ihh96ucrkQf6srfu(TOxn0BbXKQ)JZxSGotAmWuzKJJo69YZc5rScCrdgDdRHENcKaxDrpiiHa5GcybR(rNjnAKJJo61VLYQA3I1Wf96N80E0yUzgHZWm69WJWwUuf6Ck)O7nfe8I(5xbQUAlCCGLcmYUxkmbPywsHo6ifNFfO6Q1yvQZxPimPGXSq3ihh9UBiHa5Gkfoy1p6vd9wqmP6)48flOZKgdmvg54OJEV8SqEeRax0GXSWAO3PajWvx0BjHaKTfs5aeODrNjnAKJJUdhvLI(yxsw5msrHfsIOx)wkRQDlwdx0RFYt7rJ5MzeodZO3dpcB5svOZP8JEhfOw0554DzAhoQkf9XUKSYzKIclKenn6g54OxnjePOtBHuUuysq7IE1qVfetQ(poFXc6mPXatLroo6oCuvk6JDjzLZiffwijIEV8SqEeRax0GHPI1qVtbsGRUO3scbiBlKYbiq7IotA0ihhDhoQkf9XUKSYzKIjihAdHE9BPSQ2TynCrV(jpThnMBMr4mmJEp8iSLlvHoNYp6DuGArNNJ3LPD4OQu0h7sYkNrkMGCOnKPr3Bki4f9(Lc9PcMfY1Swaw7Zc5OBKJJE1KqKIoTfs5sHjbTl6vd9wqmP6)48flOZKgdmvg54O7WrvPOp2LKvoJumb5qBi07LNfYJyf4IgmMnyn07uGe4Ql6Gszb9OZKgnYXrh963szvTBXA4IE9tEApAm3mJWzyg9E4rylxQcDoLF09MccErFtY5RweQwDbwfSfKv78SqEukarkA0rHcaMc5Rvl(jydUsHj0LuWaDJCC07oOSGE0Rg6TGys1)X5lwqNjngyQmYXrh9E5zH8iwbU4IlIa]] )
+
+    storeDefault( [[SimC Outlaw: bf]], 'actionLists', 20261206.2, [[dutfdaGFjoiI0cjKhIqnreqxKKyJKOojjYnvP2PQ8tPISuc1trnve1wjjTlLYGLYVPYWLQwgLSoPIAVI)sPoecshwXIvYJvvtMInjvAZi1YHmAeXPj13riEnjvZgQBRIDlPHPsoMs1XrG6ziqEosMorxNQ2ojmoPcBJKY5jy9iaZdbX9qiTpeuxgC2d5WIbmmuqEwxwQTBDP2MvyceOhpwgrH5E4RhSMagP2vZZsTRWV5aHz9H4sRtEjEisNlTfDys)sTRsfY5ThYHjDPXAPq4fEmGnn2JqcHVDM3CGWHfduop6duHCKHfdyyOG8SU27y)kSsvJ(pshkC1vHW8hP7LHNVuRaSHkC0avPriLMvP1T0wEA6TfEmGnn2JqcB((WV5aHfHhduAkJ9iKqyIjb(QF7uahOkZk8TZO6GEZbchwL6SWGjIImpRqomPlnwlfcVWJbSPXEesi8TZ8MdeoSyGY5rFGkKJmSyaddfKN11Eh7xHvQA0)r6qHRUkeM)iDVmmqWEDFpy2OirRyqOPAtjCoGejuADlTVZHnoIu3w4Xa20ypcjS57lTUL2YttVTWJbSPXEesyZ3xADlT5l1kaBOchnqvAeMOLMv43CGWIWJbknLXEesimXKaF1VDkGduLzf(2zuDqV5aHdRsDwyWerrMhbfYHjDPXAPq4fEmGnn2JqcHVDM3CGWHfduop6duHCKHfdyyOG8SU27y)kSsvJ(pshkC1vHW8hP7LHNVuRaSHkC0avPryIwAwLw3sJqlTLNMEBHhdytJ9iKWMVp8Boqyr4XaLMYypcjeMysGV63ofWbQYScF7mQoO3CGWHvPolmyIOiJmYea]] )
+
+    storeDefault( [[SimC Outlaw: build]], 'actionLists', 20261206.2, [[dWJ4daGFKoiPQwiPspKuXeHQsxujYhHQkNujyxG6Zuk3JuQUjr1ojPFskPgkPegnuzPIspLQPsjnBH2QsO1bvP(nIVlkgUOABkPAzkvlNI9Q6VKyWeoSIflYJbzYsSjkHndLrPK0Pus50aVsjXRjf3cQkUnr2TGHruoMs54Ks5zKsYZHmDPUUK2oLOXbvX4HQKZtPA9Ks08GQQMpPk7tjQlJ6VDR3ZYrEq8v3LTV(2US1H3VJVm2uJ919UNZqGjc0YPbKWv3xx2D1rIV7ajDOcTU2XjdEtfPkiwURpudib0TE1TB9U(jqe02VBdhb1r7kO2a0W3LtkQJeF)EwgrQgigDRVVNLJ8G4RUlBdpBYUVqOaGMMyUhib(Udza59DiIuIOKtaHgbxymaeOPIL1ovSrfRqfPkggCYqMccuyemqPMtfwqfggZWiCtkY3vhj(o(HJG6ODQWBdqdFxhCmKg5elzjo0pDxoPS4yuhj((9LctkYLR77RUFR31pbIG2(9CaQjrfeosFxoPOos897zzePAGy0T((EwoYdIV6USn8Sj7(cHcaAAI5EGe47oKbK33HisjIsobeAeCHXaqGMkww7uXgvScvKQyyWjdzkiqHrWaLAovScv0tKdnS2QainkfZKbgOWHjf5cvybvKQyyWK8CIPRbqBhUMtfwqfRsfCGn2Sd3ajwPjksdErfltf7ub(qf9e5qdRTkasJsXmzGbkCysrUqf6PhvSkvKQyyW2mmhqAabKsMPztKyZgxuYyaOgQIHHGR5uHfuXQurQIHbNI1qHnPkcbxZPc90JksvmmyBgMdinGasjZ0SjsSzJlkzmaudvXWqWgwAabevG)uXovSgvSgvS2D1rIVRfautIuHJJ031bhdProXswId9t3Ltklog1rIVFFPWKIC56((QA1TEx)eicA73rtInkO4GWDxoPOos897zzePAGy0T((EwoYdIV6USn8Sj7(cHcaAAI5EGe47oKbK33TCmGjfzyesPI4jf57QJeF3NeBOcpoiC31bhdProXswId9t3Ltklog1rIVFFPWKIC56((97F]] )
+
+    storeDefault( [[SimC Outlaw: cds]], 'actionLists', 20261206.2, [[dqubjaqiPQ0MGszusvLtbLWQOqvDlQsXUurdtroMkSmQINrvImnOeDnPQQTrHY3OkrnoujNJQKyDuLunpOK6EsvX(Gs1bHKwOIYdHetekjxKcAJuLkNKczLuOsZKQe6Muv7eIFsvknuQsklfv8uIPcvTvkWEf)LIgmLoSKfRspwjtMuxgSzO4ZsfJgsDAswnvj41svMTc3wP2ns)gXWHkhNcvz5O8CPmDvDDu12vu9DkuX4PkvDEPsRNQK08rLA)u5Ce8r4adOAqq8m5XyhEMm2PNiyfGP4hFMfrWblvnuE16veAq8ySPii1gIiQnkoR3Y)JY441D2LUfb11Ri0wWhKJGpcQx1q9DJGJ8kcnIprJuBiseoqJWZwql4ZhHdmGQbbXZ0bxhtrmIQvR6jSiucfIilMc3h5YJbZ5Dqi6bF7p5X5SCZTZ(fRd8NVAdMpXuRaNfR7JZASjNLBUD2lpgmNLMb0AOOGjJVH(KhxeKAdr8AKxrOrqbnS65tMdBG(5gXNOnOyi1gIeXqADhGoZYhepbFeuVQH67g5oieTjgEw3i(ensTHir4ancpBbTGpFeoWaQgeepthCDmfXiQwTQNWIqjuicsTHiZgeI2z9oEw3iOGgw98jZHnq)CJ4t0gumKAdrIyiTUdqNz5dIxk4JG6vnuF3ixG1awpfTteFIgP2qKiCGgHNTGwWNpchyavdcINPdUoMIyevRw1tyrOekebP2qKzaRbSEkANiOGgw98jZHnq)CJ4t0gumKAdrIyiTUdqNz5dcwg8rq9QgQVBKITkky(egdOFeFIgP2qKiCGgHNTGwWNpchyavdcINPdUoMIyevRw1tyrOekerwmfUpcqbwNUNAaJAPENf7olwofbP2qeuzRIcolEcJb0pckOHvpFYCyd0p3i(eTbfdP2qKigsR7a0zw(G0)GpcQx1q9DJmuDq)ntVaVUZgOFeFIgP2qKiCGgHNTGwWNpchyavdcINPdUoMIyevRw1tyrOekebP2qeVOQd6V5SgxEDNnq)iOGgw98jZHnq)CJ4t0gumKAdrIyiTUdqNz5dIXc(iOEvd13nYQOuc9wJH5TySQdeXNOrQnejchOr4zlOf85JWbgq1GG4z6GRJPigr1Qv9ewekHcrKftH7JuRxnhmbkSvqZzXEFC2Jii1gIGsrPe6TgdNDwXyvhickOHvpFYCyd0p3i(eTbfdP2qKigsR7a0zw(G4Ld(iOEvd13nsPzaTgkkyY4BOJ4t0i1gIeHd0i8Sf0c(8r4adOAqq8mDW1XueJOA1QEclcLqHiYIPW9r6RZE5XG5S0mGwdffmz8n0N84CwS5SafyD6EQbmQL6DwS7StrqQnebvndO1qrbNLdFdDeuqdRE(K5WgOFUr8jAdkgsTHirmKw3bOZS8bHRGpcQx1q9DJSlwpqBIHWm1q9OJ4t0i1gIeHd0i8Sf0c(8r4adOAqq8mDW1XueJOA1QEclcLqHiYIPW9r(I1b(ZxTbZNyQvGZI1o7ISVetCef9BNAaJAPENLBUD2(5S9ZzV8yWC(mEW8cftr7CYGDPOnNf7o7r)DwVXzV8yWCwAgqRHIcMm(g6tLjpoN147S93zXcNfBoBFD22d14rd6tgPdp4SyZzxK9LyIJOOF7udyul17SyVpo7cN5U8EZgoGQDwVXzpCwSicsTHi(fRhODwVJWCwScQhDeuqdRE(K5WgOFUr8jAdkgsTHirmKw3bOZS8bXRe8rq9QgQVBKgoMI(r8jAKAdrIWbAeE2cAbF(iCGbuniiEMo46ykIruTAvpHfHsOqezXu4(i91z)Aa0)ud1J2edJSnRlzoCc06oaTZInNfmE8kC4a95JMvEVQz(m1QxRR5ZGs3CwS5S91zNxmvDhWzRzY3G6oGii1gIi4yk6hbf0WQNpzoSb6NBeFI2GIHuBisedP1Da6mlFqoMc(iOEvd13nYIN1atcgZhnyQzqPVJsdTi(ensTHir4ancpBbTGpFeoWaQgeepthCDmfXiQwTQNWIqjuiISykCFKfzFjM4ik63o1ag1s9ol27JZILol2C2(5SxEmyoFgpyEHIPODo5X5SCZTZE5XG5S0mGwdffmz8n0N84CwU52zF1gmFIPwbolw7SEMCwSicsTHiOWZAGZ6TyCw8ObNfRyqPVJsdTiOGgw98jZHnq)CJ4t0gumKAdrIyiTUdqNz5ZNpb]] )
+
+    storeDefault( [[SimC Outlaw: finish]], 'actionLists', 20261206.2, [[dCZDcaGFv1brPAHcPhIQYerj6IOKoPa5MOs7es)evvTlkzPOINsAQQWWGOTkinCuLLPIwofRJQuMUOVluBdLYEL(lugmqhg0Ij0JrXKbCzLntP(mv1Oj40e9kbuVwiMTQCBvA3i9BehdchNQu9mbKNtLRjaUouTDb14qjmEQsCEQI1JQkZtaA(cuhsqSjQs6IOhv5S3GUv0tKNSH4ejBwNvz5SH4VSrRQ8gJe(K8dMscTONSHSkk8UQQ8Y3hK)45dg7TpOTKkDcvzNjLeQRhffrpQYUO8jtpvfxgVrXsHHnpZvLlbafEx1QCMJGByMRhnRYzVbDRONirWceiRgefqYatIPkLqxvLXi5LvN3XL84nalFZg1frsDyXWCMhX3FayXgPlzWTTDFqV(bd5dkIBBB5B2OUisQdlgMZ8i((dal2iDjdUTTZcNxvu4DvJUmEJ(bpe2hKvpZvLpHXeHlj8UJMvSkxcqOqdk8UQvzLcfFdOrBw0ZEuLDr5tMEQAWPyPGHG7luLlbafEx1QCMJGByMRhnRYzVbDRONirWceiRgefqYatIPkLqxvLXi5Lvd5dMW3OPfWGPaMTHCXGIKWZAuO4BaFWGd(do6m(ESs5Dyjb7c9YhmGFqgc5bqIPwadMcy2gYfdkscplZUqj19bd8hmqwbOkk8UQCWPFWdbdb3xOkFcJjcxs4DhnRyvUeGqHgu4DvRYkfk(gqJ2SzZw]] )
+
+    storeDefault( [[SimC Outlaw: stealth]], 'actionLists', 20261206.2, [[d0twfaGFHoiIyHuL8qQsnrPO0fvbTlv6YOoPku3JQORlvJMe3KOANK0pvq06OkKtR0sLs9urtvk8DejBLiAwufQztQFd8CclNkldHgUcTxO)cYGfCyjlMIhdQjtPnPaBMQAuufCkePwLkIvRG0RvrDlfuUTI2nsddbhdrDCPOYZuqyAsrvtxvBtkY2jkJtf4vQiDEI06LIIplLmFfuTpvihIimsgBGzBwZLGrvIei2ezIeA6seZML9RU(rVWmhz4T0BZu)cOOkXMiGPAnzmZD6DmmK9xxKYJIbXZL(vWKe4Fbub2avjJnWKeZQ3xkMYk3wgnJPCGvTMmM100fkqWaQD)fqXSnlaDhmlWg4JzBwZLGrvIeiFazcyEm1UW1dCysbugtsCTeysRj7znnDHcemGA3FbupwwP7SNWGPbancw6lUw2FH3)ipjEkXt(sZ0)2sbiETuiX72Z8DHyAz0S9epqEyw2099VTuaIxlfs8U9mFxO(iPp1099VghOSI1YI7c1hhWu21s6rnryGeMUV)DOaTwkKd0ID3(4ajmDF)RYATmfYOllF7JyMWUD8XegmnaOrWsFX1Y(l8(XWrEgdeJHtJbIXWjXWxAM(3wkaXRLcjE3EMVletlJMTXWjXGhIbYXWWIblB6((3wkaXRLcjE3EMVluFmgiDmCAmy6((xJduwXAzXDH6JXWGyGPSRL0lC35y6hdhfdnriggedsedMUV)DOaTwkKd0ID3(ymmigKigmDF)RYATmfYOllF7JyQwtgtjl3wgnJP3km8z5az8KPpAWuoWkz5uRjJznnDHcemGA3FbumpKwgnBrVWhvjInWKeZQ3xkM100fkykhyvRjJjMTzbO7Gzb2aFmBZAUemQsKa5ditaZJP2fUEGdtkGYyMWUD8Xuw52YO5BnnDHcemGA3FbumvRjJjjttxOGP3km8z5az8KPpAWuoWkz5uRjJjMhslJMTOx4JQdb2atsmREFPykRORqbt5aRAnzmXSnlaDhmlWg4JzBwZLGrvIeiFazcyEm1UW1dCysbugZe2TJpMEigKvUTmA(wttxOabdO29xangg(WJbU5674iBVZI(Agc4d9km0Sep7GkHOeILgddIbjIbzLBlJMVU3a5yhqRJHbXGeXGSYTLrZxHaQl4YO5yG0XWGyyw0xZq2UR(fqJbpJbcyQwtgtjl6kuW0Bfg(SCGmEY0hnykhyLSCQ1KXeZdPLrZw0l8r1MhBGjjMvVVumfkLfqQjRTykhyvRjJjMTzbO7Gzb2aFmBZAUemQsKa5ditaZJP2fUEGdtkGYyMWUD8Xuw52YO5BnnDHcemGA3FbumvRjJzQuwaPMS2IP3km8z5az8KPpAWuoWkz5uRjJjMhslJMTOx4Jp(ic]] )
 
 
 end

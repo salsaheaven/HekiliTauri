@@ -21,8 +21,9 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 
 | Script | Purpose | Usage (from `tools/`) |
 |---|---|---|
-| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 39 OK, 0 FAIL |
+| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 52 OK, 0 FAIL |
 | `setup.sh` | dependencies, optionally original + SimC | `bash setup.sh [--orig Hekili.zip] [--simc]` |
+| `spellinfo.py` | compact SimC spell data: by ID, by name, or all talents of a class | `python3 spellinfo.py 1856`, `-n "Roll the Bones"`, `-t rogue`, `-v` for descriptions |
 | `syntaxcheck.py` | compile all Lua files with Lua 5.1 | `python3 syntaxcheck.py [<root>]` |
 | `inittest.py` + `inittest_loadtest.py` + `oninit.lua` | real startup with real Ace libs (`OnInitialize`/`OnEnable`, slash commands, minimap) | `python3 inittest.py && REALLIBS=1 python3 inittest_loadtest.py SHAMAN oninit.lua` |
 | `loadtest.py` | mock WoW, see above | `python3 loadtest.py DRUID baltest2.lua` |
@@ -36,7 +37,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `build.py` | SimC file → replace/append default lists | `python3 build.py <Class.lua> <simc> <specID> '<{"simclist":"Hekili name"}>' '<{"alias":"ability"}>' '<["disabled"]>' <version>` |
 | `hoistvars.py` | copy precombat `variable` lines to the top of the default list | `python3 hoistvars.py in.simc out.simc` |
 | `patchdefault.py` | change a single default (a Python snippet receives the table `t`) | `python3 patchdefault.py <Class.lua> "<name>" actionLists\|displays <version> <snippet.py>` |
-| `clonedisplay.py` | clone a display for a new spec | `python3 clonedisplay.py <Class.lua> "<source>" "<new>" <spec> "<defaultAPL>" "<precombatAPL>" <version>` |
+| `clonedisplay.py` | clone a display for a new spec (`SRC=<other class file>` to copy from another module) | `python3 clonedisplay.py <Class.lua> "<source>" "<new>" <spec> "<defaultAPL>" "<precombatAPL>" <version>` |
 | `unifylayout.py` | unify the layout of all displays | `python3 unifylayout.py <version>` |
 | `run.py`, `variants.py`, `skvar.py` | SimC runs and APL variants (regex replacements) | needs SimC |
 | `logs/parse.py`, `logs/timeline.py` | analyse a combat log (DPS, average hit, timeline, uptimes) | `PLAYER=Name-realm python3 logs/parse.py WoWCombatLog.txt` |
@@ -53,6 +54,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `dwtest.lua` | Doom Winds | 4 |
 | `elvkey.lua`, `elvkey_sham.lua`, `moonkey.lua` | ElvUI/moon keybindings | 5 / 5 / 5 |
 | `layouttest.lua` | display layout migration + Volley | 12 |
+| `scen/gen_harness.lua` + `assa/outlaw/shadow/mage.lua` | generic scenario harness (any class: power types, buffs, debuffs, cooldowns, charges, combat log) + Assassination, Outlaw, Shadow, Mage | 21 / 24 / 21 / 40 |
 | `scripttest.lua` | evaluate every condition of a spec in the mock (`SPEC=<id>`) | 0 compile, 0 runtime errors |
 
 ## SimulationCraft
