@@ -1,115 +1,115 @@
 # HekiliTauri
 
-**Rotationshelfer für World of Warcraft Legion 7.3.5 – angepasst für den Privatserver Tauri.**
-Fork von [Hekili](https://github.com/Hekili/hekili) 7.3.5.24 (letzte Legion-Version, Mai 2018) mit aktualisierten Aktionslisten, neuen Spezialisierungen und vielen Fehlerkorrekturen.
+**Rotation helper for World of Warcraft Legion 7.3.5 – adapted for the private server Tauri.**
+A fork of [Hekili](https://github.com/Hekili/hekili) 7.3.5.24 (the last Legion release, May 2018) with updated action lists, new specializations and many bug fixes.
 
-> 🇬🇧 *Short version:* A fork of the Hekili priority helper (7.3.5.24) for the Legion private server Tauri. Adds Balance Druid, Demonology and Destruction Warlock, updates many action lists to the final SimulationCraft 7.3.5 lists and fixes a number of bugs in the original. Docs are in German; the code comments are mixed German/English. See [docs/VIBECODING.md](docs/VIBECODING.md) for the development workflow.
-
-Das Addon zeigt dir in Echtzeit, welche Fähigkeit als Nächstes dran ist. Grundlage sind die Prioritätslisten von SimulationCraft, ausgewertet gegen deinen tatsächlichen Spielzustand (Ressourcen, Buffs, Abklingzeiten, Gegnerzahl).
+The addon shows you in real time which ability to press next. It is based on the SimulationCraft priority lists, evaluated against your actual game state (resources, buffs, cooldowns, number of enemies).
 
 ---
 
-## Inhalt
+## Contents
 
 - [Installation](#installation)
-- [Bedienung](#bedienung)
-- [Unterstützte Spezialisierungen](#unterstützte-spezialisierungen)
-- [Was ist anders als im Original?](#was-ist-anders-als-im-original)
-- [Für Entwickler*innen und Vibecoder*innen](#für-entwicklerinnen-und-vibecoderinnen)
-- [Aufbau des Repositorys](#aufbau-des-repositorys)
-- [Danksagung und Rechtliches](#danksagung-und-rechtliches)
+- [Usage](#usage)
+- [Supported specializations](#supported-specializations)
+- [What is different from the original?](#what-is-different-from-the-original)
+- [For developers and vibecoders](#for-developers-and-vibecoders)
+- [Repository layout](#repository-layout)
+- [Credits and legal](#credits-and-legal)
 
 ---
 
 ## Installation
 
-1. Den Ordner **`HekiliTauri`** aus diesem Repository nach `World of Warcraft/Interface/AddOns/` kopieren.
-   (Über GitHub: *Code → Download ZIP*, entpacken, nur den Unterordner `HekiliTauri` kopieren. Fertige Pakete gibt es unter *Releases*.)
-2. Falls vorhanden: das Original-Addon **Hekili** im Addon-Menü deaktivieren. Beide nutzen intern denselben Namen und dürfen nicht gleichzeitig laufen. HekiliTauri warnt im Chat, wenn das Original aktiv ist.
-3. Einstellungen liegen getrennt in `HekiliTauriDB` – alte Hekili-Einstellungen bleiben unangetastet.
+1. Copy the **`HekiliTauri`** folder from this repository to `World of Warcraft/Interface/AddOns/`.
+   (On GitHub: *Code → Download ZIP*, unpack, copy only the `HekiliTauri` subfolder. Ready-made packages are available under *Releases*.)
+2. If installed: disable the original **Hekili** addon in the addon menu. Both use the same internal name and must not run at the same time. HekiliTauri prints a chat warning if the original is active.
+3. Settings are stored separately in `HekiliTauriDB` – old Hekili settings stay untouched.
 
-## Bedienung
+## Usage
 
-- `/hekili` (oder `/hek`) öffnet die Einstellungen.
-- **Hauptanzeige („Primary“):** große Symbolzeile, empfiehlt für die aktuell erkannte Gegnerzahl.
-- **AOE-Anzeige:** kleines Einzelsymbol links daneben, zeigt die Empfehlung für 3+ Gegner.
-- **Verschieben:** `/hekili` → *General* → Haken bei **Locked** entfernen, Anzeigen mit der Maus ziehen, wieder sperren.
-- **Nur eine Anzeige:** `/hekili` → *Displays* → „AOE“ wählen → **Enabled** aus.
-- Die kleine Zahl unten rechts am ersten Symbol ist die Anzahl erkannter Gegner.
-- Kampfrausch/Heldentum und große Abklingzeiten lassen sich per Tastenkürzel ein-/ausschalten (siehe Einstellungen → *Toggles*).
+- `/hekili` (or `/hek`) opens the options.
+- **Main display ("Primary"):** large icon row, recommends for the currently detected number of enemies.
+- **AOE display:** small single icon to the left, shows the recommendation for 3+ enemies.
+- **Moving:** `/hekili` → *General* → untick **Locked**, drag the displays with the mouse, lock again.
+- **Only one display:** `/hekili` → *Displays* → select "AOE" → untick **Enabled**.
+- The small number at the bottom right of the first icon is the number of detected enemies.
+- Bloodlust/Heroism and major cooldowns can be toggled with keybindings (options → *Toggles*).
 
-## Unterstützte Spezialisierungen
+## Supported specializations
 
-| Klasse | Spezialisierung | Stand | Quelle der Liste |
+| Class | Specialization | Status | List source |
 |---|---|---|---|
-| Druide | Gleichgewicht | **neu im Fork**, vollständig geprüft | SimC 7.3.5 final |
-| Druide | Wildheit | geprüft | Original (finale 7.3.5-Liste) |
-| Druide | Wächter | aktualisiert | SimC 7.3.5 final |
-| Hexenmeister | Gebrechen | Fehler aus dem Original behoben | Original ≈ SimC final |
-| Hexenmeister | Dämonologie | **neu im Fork** (inkl. Dämonen-Verfolgung) | SimC 7.3.5 final |
-| Hexenmeister | Zerstörung | **neu im Fork** | SimC 7.3.5 final |
-| Jäger | Tierherrschaft, Treffsicherheit, Überleben | geprüft, Salve-Fix | Original (finale 7.3.5-Listen) |
-| Schamane | Elementar | aktualisiert + Verbesserungen aus Simulation/Kampflogs | SimC 7.3.5 final, angepasst |
-| Schamane | Verstärkung | geprüft, Doom-Winds-Fix | Original (finale 7.3.5-Liste) |
-| Todesritter | Frost, Unheilig | aus dem Original übernommen | Original |
-| Dämonenjäger | Verwüstung, Rachsucht | aus dem Original übernommen | Original |
-| Mönch | Braumeister, Windläufer | aus dem Original übernommen | Original |
-| Paladin | Vergeltung, Schutz | aus dem Original übernommen | Original |
-| Schurke | Täuschung | aus dem Original übernommen | Original |
-| Krieger | Waffen, Furor, Schutz | aus dem Original übernommen | Original |
+| Druid | Balance | **new in the fork**, fully verified | SimC 7.3.5 final |
+| Druid | Feral | verified | original (final 7.3.5 list) |
+| Druid | Guardian | updated | SimC 7.3.5 final |
+| Warlock | Affliction | bugs from the original fixed | original ≈ SimC final |
+| Warlock | Demonology | **new in the fork** (incl. demon tracking) | SimC 7.3.5 final |
+| Warlock | Destruction | **new in the fork** | SimC 7.3.5 final |
+| Hunter | Beast Mastery, Marksmanship, Survival | verified, Volley fix | original (final 7.3.5 lists) |
+| Shaman | Elemental | updated + improvements from simulation/combat logs | SimC 7.3.5 final, adjusted |
+| Shaman | Enhancement | verified, Doom Winds fix | original (final 7.3.5 list) |
+| Death Knight | Frost, Unholy | taken over from the original | original |
+| Demon Hunter | Havoc, Vengeance | taken over from the original | original |
+| Monk | Brewmaster, Windwalker | taken over from the original | original |
+| Paladin | Retribution, Protection | taken over from the original | original |
+| Rogue | Subtlety | taken over from the original | original |
+| Warrior | Arms, Fury, Protection | taken over from the original | original |
 
-**Fehlt noch:** Magier, Priester (komplett), Schurke Meucheln/Gesetzlosigkeit, Todesritter Blut. Heiler unterstützt Hekili grundsätzlich nicht.
+**Still missing:** Mage, Priest (entirely), Rogue Assassination/Outlaw, Death Knight Blood. Hekili does not support healers at all.
 
-„Geprüft“ heißt: Liste Zeile für Zeile gegen die finale SimulationCraft-Liste verglichen, Werte gegen die Spelldatenbank geprüft, automatische Tests vorhanden. Details: [HekiliTauri/TESTBERICHT.md](HekiliTauri/TESTBERICHT.md).
+"Verified" means: list compared line by line with the final SimulationCraft list, values checked against the spell database, automated tests in place. Details: [HekiliTauri/TEST-REPORT.md](HekiliTauri/TEST-REPORT.md).
 
-## Was ist anders als im Original?
+## What is different from the original?
 
-Kurzfassung (vollständig in [CHANGELOG.md](CHANGELOG.md)):
+Short version (complete list in [CHANGELOG.md](CHANGELOG.md)):
 
-- **Neue Specs:** Gleichgewicht, Dämonologie, Zerstörung.
-- **Aktuelle Listen:** Elementar und Wächter auf die finale SimC-7.3.5-Liste gehoben (das Original war teils Stand 7.3.0).
-- **Fehlerkorrekturen im Original:** u. a. Doom Winds gab fälschlich Mahlstrom, Instabiles Gebrechen füllte alle Slots auf einmal, falsche Aura-IDs, `spell_targets`-Importfehler, Tastenbelegung für Aktionsplätze 73–120 verschoben, ElvUI-Leisten wurden nicht erkannt, Salve (Jäger) löste fälschlich einen GCD aus.
-- **Einheitliche Anzeigen** für alle Schadens-Specs.
-- **Chat-Warnung**, wenn das Original-Hekili parallel läuft.
+- **New specs:** Balance, Demonology, Destruction.
+- **Current lists:** Elemental and Guardian raised to the final SimC 7.3.5 list (the original was partly at 7.3.0).
+- **Bug fixes in the original code:** among others, Doom Winds wrongly generated Maelstrom, Unstable Affliction filled all slots at once, wrong aura IDs, the `spell_targets` import bug, keybindings for action slots 73–120 were shifted, ElvUI bars were not detected, Volley (Hunter) wrongly triggered a GCD.
+- **Unified displays** for all damage specs.
+- **Chat warning** when the original Hekili runs in parallel.
 
-## Für Entwickler*innen und Vibecoder*innen
+## For developers and vibecoders
 
-Dieses Projekt ist komplett KI-gestützt entstanden („Vibecoding“): Ein Mensch testet im Spiel und meldet Auffälligkeiten, eine KI analysiert, ändert den Code und prüft jede Änderung mit einer nachgebauten WoW-Umgebung. Damit das reproduzierbar bleibt, liegt alles bei, was dafür nötig ist:
+This project was built entirely with AI assistance ("vibecoding"): a human plays and reports anything odd, an AI analyses, changes the code and verifies every change in a mock WoW environment. To keep that reproducible, everything needed is included:
 
-| Dokument | Wofür |
+| Document | Purpose |
 |---|---|
-| [docs/VIBECODING.md](docs/VIBECODING.md) | **Hier anfangen.** Arbeitsweise, goldene Regeln, Rezepte (neue Spec, Fehlerbericht, Liste aktualisieren), Prompt-Vorlagen |
-| [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) | Wie Hekili 7.3.5 intern funktioniert, Datenformate, teuer gelernte Fallstricke |
-| [docs/SPEC-NOTIZEN.md](docs/SPEC-NOTIZEN.md) | Technische Details der neuen/geänderten Specs (Gleichgewicht, Hexer, Elementar, Anzeigen) |
-| [docs/WERKZEUGE.md](docs/WERKZEUGE.md) | Alle Skripte in `tools/`, Testumgebung, SimulationCraft |
+| [docs/VIBECODING.md](docs/VIBECODING.md) | **Start here.** Workflow, golden rules, recipes (new spec, bug report, updating a list), prompt template |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How Hekili 7.3.5 works internally, data formats, hard-won pitfalls |
+| [docs/SPEC-NOTES.md](docs/SPEC-NOTES.md) | Technical details of new/changed specs (Balance, Warlock, Elemental, displays) |
+| [docs/TOOLS.md](docs/TOOLS.md) | All scripts in `tools/`, the test environment, SimulationCraft |
 
-Schnellstart:
+Quick start:
 
 ```bash
-git clone <dieses-repo> HekiliTauri-repo && cd HekiliTauri-repo
-bash tools/setup.sh          # installiert lupa (Lua in Python)
-bash tools/regress.sh        # kompletter Regressionslauf, erwartet: 39 OK, 0 FAIL
+git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
+bash tools/setup.sh          # installs lupa (Lua in Python)
+bash tools/regress.sh        # full regression run, expected: 39 OK, 0 FAIL
 ```
 
-## Aufbau des Repositorys
+## Repository layout
 
 ```
-HekiliTauri/          ← das Addon (genau dieser Ordner kommt nach Interface/AddOns)
-  Classes/<Klasse>.lua    Klassenmodule: Fähigkeiten, Auren, Talente, Standardlisten
-  State.lua, Core.lua …   Vorhersage-Engine (aus dem Original)
-  TAURI.md                Änderungsprotokoll für Spieler*innen
-  TESTBERICHT.md          was wie getestet wurde
-tools/                ← Entwicklungswerkzeuge (Python + Lua), Mock-WoW, Tests, SimC-Profile
-docs/                 ← Entwickler-Dokumentation
+HekiliTauri/          ← the addon (exactly this folder goes into Interface/AddOns)
+  Classes/<Class>.lua     class modules: abilities, auras, talents, default lists
+  State.lua, Core.lua …   prediction engine (from the original)
+  TAURI.md                changelog for players
+  TEST-REPORT.md          what was tested and how
+tools/                ← development tools (Python + Lua), mock WoW, tests, SimC profiles
+docs/                 ← developer documentation
 CHANGELOG.md
 ```
 
-Die Git-Historie enthält jede veröffentlichte Version als eigenen Commit (Tags `v0.1` … `v0.2.8`), beginnend mit dem unveränderten Original. `git diff v0.2.6 v0.2.7` zeigt also genau, was eine Version geändert hat.
+The Git history contains every released version as its own commit, starting with the unmodified original. Each commit is titled "HekiliTauri <version>", so `git log` and `git diff <old> <new>` show exactly what a version changed.
 
-## Danksagung und Rechtliches
+Code comments are partly in German (the project started as a German-speaking effort); identifiers and docs are in English.
 
-- **Hekili** (Original-Addon) © Hekili – [github.com/Hekili/hekili](https://github.com/Hekili/hekili). Ohne diese Arbeit gäbe es den Fork nicht. Bitte Fehler dieses Forks **nicht** beim Original-Autor melden.
-- **SimulationCraft** – Quelle der Prioritätslisten und Spelldaten ([simulationcraft/simc](https://github.com/simulationcraft/simc), Branch `legion-dev`).
-- Mitgelieferte Bibliotheken (Ace3, LibStub, LibCompress u. a. in `HekiliTauri/Libs`) unterliegen ihren eigenen Lizenzen.
-- Siehe [NOTICE.md](NOTICE.md) zur Lizenzlage.
-- World of Warcraft ist eine Marke von Blizzard Entertainment. Dieses Projekt steht in keiner Verbindung zu Blizzard oder zum Server Tauri.
+## Credits and legal
+
+- **Hekili** (original addon) © Hekili – [github.com/Hekili/hekili](https://github.com/Hekili/hekili). Without this work the fork would not exist. Please do **not** report bugs of this fork to the original author.
+- **SimulationCraft** – source of the priority lists and spell data ([simulationcraft/simc](https://github.com/simulationcraft/simc), branch `legion-dev`).
+- Bundled libraries (Ace3, LibStub, LibCompress and others in `HekiliTauri/Libs`) are subject to their own licenses.
+- See [NOTICE.md](NOTICE.md) for the licensing situation.
+- World of Warcraft is a trademark of Blizzard Entertainment. This project is not affiliated with Blizzard or the Tauri server.

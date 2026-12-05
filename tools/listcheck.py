@@ -1,4 +1,4 @@
-import os as _po  # HekiliTauri-Tools: Pfade relativ zum Repo (siehe docs/WERKZEUGE.md)
+import os as _po  # HekiliTauri tools: paths relative to the repo (see docs/TOOLS.md)
 TOOLS=_po.path.dirname(_po.path.abspath(__file__))
 _REPO=_po.path.dirname(TOOLS)
 HROOT_DEF=_po.environ.get("HROOT",_po.path.join(_REPO,"HekiliTauri")).rstrip("/")+"/"
