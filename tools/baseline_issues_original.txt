@@ -1,0 +1,47 @@
+DemonHunter | Havoc AOE | - | ANZEIGE-LISTE | defaultAPL='Icy Veins: Default' fehlt
+DemonHunter | Havoc AOE | - | ANZEIGE-LISTE | precombatAPL='Icy Veins: Default' fehlt
+DemonHunter | Red Vengeance: default | 16 | REFERENZ | variable.waiting_for_priority_abilities
+DemonHunter | Red Vengeance: default | 17 | REFERENZ | variable.waiting_for_priority_abilities
+Druid | IV Guardian: 2-3 | 4 | REFERENZ | buff.galactic_guardian
+Druid | IV Guardian: 4+ | 4 | REFERENZ | buff.galactic_guardian
+Druid | IV Guardian: Single | 3 | REFERENZ | buff.galactic_guardian
+Druid | SimC Feral: default | 2 | REFERENZ | equipped.luffa_wrapping
+Druid | SimC Guardian: default | 9 | REFERENZ | buff.galactic_guardian
+Druid | SimC Guardian: precombat | 1 | REFERENZ | equipped.fury_of_nature
+Druid | SimC Guardian: precombat | 1 | REFERENZ | equipped.lady_and_the_child
+Hunter | SimC BM Stomp: default | 11 | REFERENZ | equipped.convergence_of_fates
+Hunter | SimC Beast Mastery: default | 12 | REFERENZ | equipped.convergence_of_fates
+Hunter | SimC Survival: bitePhase | 6 | REFERENZ | buff.t21_2p_exposed_flank
+Hunter | SimC Survival: fillers | 5 | REFERENZ | buff.t21_2p_exposed_flank
+Monk | Brewmaster: Default | 4 | LISTENVERWEIS | Ziel 'None' existiert nicht
+Monk | Brewmaster: Default | 5 | LISTENVERWEIS | Ziel 'None' existiert nicht
+Monk | Brewmaster: Default | 6 | LISTENVERWEIS | Ziel 'None' existiert nicht
+Monk | Brewmaster: Default | 7 | LISTENVERWEIS | Ziel 'None' existiert nicht
+Monk | Brewmaster: Default | 8 | LISTENVERWEIS | Ziel 'None' existiert nicht
+Monk | IV Brewmaster: AOE | 7 | FÄHIGKEIT | 'None' unbekannt
+Monk | SimC Brewmaster: default | 16 | REFERENZ | dot.breath_of_fire_dot
+Paladin | SimC Protection: prot | 1 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 10 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 11 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 12 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 13 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 14 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 19 | REFERENZ | buff.potion
+Paladin | SimC Protection: prot | 9 | REFERENZ | buff.potion
+Warlock | SimC Affliction: haunt | 30 | REFERENZ | dot.unstable_affliction_5
+Warlock | SimC Affliction: haunt | 31 | REFERENZ | dot.unstable_affliction_5
+Warlock | SimC Affliction: haunt | 32 | REFERENZ | dot.unstable_affliction_5
+Warlock | SimC Affliction: mg | 18 | REFERENZ | talent.deaths_embrace
+Warlock | SimC Affliction: mg | 29 | REFERENZ | dot.unstable_affliction_5
+Warlock | SimC Affliction: precombat | 2 | REFERENZ | artifact.lord_of_flames
+Warlock | SimC Affliction: precombat | 4 | REFERENZ | artifact.lord_of_flames
+Warlock | SimC Affliction: writhe | 17 | REFERENZ | talent.deaths_embrace
+Warlock | SimC Affliction: writhe | 2 | REFERENZ | buff.concordance_of_the_legionfall
+Warlock | SimC Affliction: writhe | 26 | REFERENZ | dot.unstable_affliction_5
+Warlock | SimC Affliction: writhe | 27 | REFERENZ | debuff.tormented_agony
+Warlock | SimC Affliction: writhe | 28 | REFERENZ | dot.unstable_affliction_5
+Warlock | SimC Affliction: writhe | 29 | REFERENZ | dot.unstable_affliction_5
+Warrior | SimC Fury: default | 12 | REFERENZ | cooldown.remains
+Warrior | SimC Fury: default | 15 | REFERENZ | cooldown.remains
+Warrior | SimC Fury: default | 6 | REFERENZ | equipped.convergence_of_fates
+Warrior | SimC Fury: execute | 2 | REFERENZ | buff.juggernaut

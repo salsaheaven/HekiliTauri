@@ -1,0 +1,37 @@
+SETSPEC("destruction",267,"Destruction Primary")
+local st=ns.state
+local function base(x) local c={shards=1.0,dots={{id=157736,rem=10,dur=18}},talents={"backdraft","eradication","roaring_blaze"},gear={scepter_of_sargeras=1}} for k,v in pairs(x or {}) do c[k]=v end return c end
+local function near(a,b) return math.abs(a-b)<1e-6 end
+RESET(base()); ns.runHandler("incinerate"); CHK("Verbrennen +0,2",near(st.soul_shards.current,1.2),st.soul_shards.current)
+RESET(base({talents={"fire_and_brimstone"},enemies=3})); ns.runHandler("incinerate"); CHK("Verbrennen mit Feuer und Schwefel, 3 Ziele +0,6",near(st.soul_shards.current,1.6),st.soul_shards.current)
+RESET(base()); ns.runHandler("conflagrate"); CHK("Feuersbrunst +0,5",near(st.soul_shards.current,1.5),st.soul_shards.current)
+CHK("Feuersbrunst gibt 2x Rückzug",st.buff.backdraft.stack==2,st.buff.backdraft.stack)
+CHK("Brüllende Flamme: 1 Stapel auf Ziel mit Feuerbrand",st.debuff.roaring_blaze.stack==1,st.debuff.roaring_blaze.stack)
+ns.runHandler("conflagrate"); CHK("Rückzug max. 4",st.buff.backdraft.stack==4,st.buff.backdraft.stack)
+CHK("Brüllende Flamme 2 Stapel",st.debuff.roaring_blaze.stack==2,st.debuff.roaring_blaze.stack)
+ns.runHandler("immolate"); CHK("Feuerbrand entfernt Brüllende Flamme",st.debuff.roaring_blaze.down)
+CHK("Feuerbrand Pandemie: 18 + min(10, 5,4) = 23,4",near(st.debuff.immolate.remains,23.4),st.debuff.immolate.remains)
+RESET(base({shards=4.9})); ns.runHandler("conflagrate"); CHK("Obergrenze 5 Splitter",near(st.soul_shards.current,5),st.soul_shards.current)
+RESET(base()); ns.runHandler("dimensional_rift"); CHK("Dimensionsriss +0,3",near(st.soul_shards.current,1.3),st.soul_shards.current)
+RESET(base()); ns.runHandler("shadowburn"); CHK("Schattenbrand +0,5",near(st.soul_shards.current,1.5),st.soul_shards.current)
+-- Zauberzeiten (Tempo-Faktor aus dem Zustand)
+RESET(base()); local h=st.haste
+CHK("Chaosblitz 3 s x Tempo",near(ns.class.abilities.chaos_bolt.cast,3*h),ns.class.abilities.chaos_bolt.cast)
+RESET(base({buffs={{id=117828,stack=2,rem=8}}}))
+CHK("Chaosblitz mit Rückzug x0,7",near(ns.class.abilities.chaos_bolt.cast,3*0.7*h),ns.class.abilities.chaos_bolt.cast)
+CHK("Verbrennen mit Rückzug x0,7",near(ns.class.abilities.incinerate.cast,2*0.7*h),ns.class.abilities.incinerate.cast)
+ns.runHandler("chaos_bolt"); CHK("Chaosblitz verbraucht 1 Rückzug",st.buff.backdraft.stack==1,st.buff.backdraft.stack)
+CHK("Ausrottung auf Ziel (7 s)",near(st.debuff.eradication.remains,7),st.debuff.eradication.remains)
+RESET(base({art={fire_and_the_flames=3}})); CHK("Verbrennen mit Feuer und Flammen 3: 2 x 0,94",near(ns.class.abilities.incinerate.cast,2*0.94*st.haste),ns.class.abilities.incinerate.cast)
+-- Schattenbrand ersetzt Feuersbrunst
+RESET(base({talents={"shadowburn"}}))
+CHK("Feuersbrunst unbekannt mit Schattenbrand",not ns.isKnown("conflagrate"))
+CHK("Schattenbrand bekannt",ns.isKnown("shadowburn"))
+RESET(base()); CHK("Feuersbrunst bekannt ohne Schattenbrand",ns.isKnown("conflagrate"))
+CHK("Chaos: Abklingzeit 45 s",ns.class.abilities.havoc.cooldown==45,ns.class.abilities.havoc.cooldown)
+RESET(base({talents={"wreak_havoc"}})); CHK("Chaos mit Verwüstendes Chaos 25 s",ns.class.abilities.havoc.cooldown==25,ns.class.abilities.havoc.cooldown)
+RESET(base({gear={tier19=4,scepter_of_sargeras=1}})); CHK("T19 4er: Feuersbrunst 3 Ladungen",ns.class.abilities.conflagrate.charges==3,ns.class.abilities.conflagrate.charges)
+RESET(base({dots={}})); CHK("Dämonenfeuer kanalisieren nur mit Feuerbrand",ns.class.abilities.channel_demonfire.usable()==false)
+RESET(base()); ns.runHandler("soul_harvest") -- active_dot.immolate (Mock 0) -> 12 s
+CHK("Seelenernte Zerstörung: 12 s + 4 je Feuerbrand",near(st.buff.soul_harvest.remains,12+4*st.active_dot.immolate),st.buff.soul_harvest.remains)
+print(table.concat(OUT,"\n"))

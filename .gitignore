@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.log
+log.json
+/tools/logs/*.txt

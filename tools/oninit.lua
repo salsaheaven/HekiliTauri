@@ -1,0 +1,10 @@
+HekiliTauriDB=nil
+local ok,e=xpcall(function() Hekili:OnInitialize() end,debug.traceback)
+print("OnInitialize:",ok,ok and "" or e)
+local cmds={} for k in pairs(SlashCmdList) do cmds[#cmds+1]=k end table.sort(cmds)
+print("Slash-Befehle:",table.concat(cmds,","))
+print("SLASH_ für hekili:",_G["SLASH_ACECONSOLE_HEKILI1"],_G["SLASH_ACECONSOLE_HEK1"])
+print("DB-Name korrekt:",HekiliTauriDB~=nil)
+local ok2,e2=xpcall(function() Hekili:OnEnable() end,debug.traceback)
+print("OnEnable:",ok2,ok2 and "" or e2)
+print("Minimap-Objekt:",ns.UI and ns.UI.Minimap~=nil, "iconStore.hide=",Hekili.DB and Hekili.DB.profile.iconStore and tostring(Hekili.DB.profile.iconStore.hide))
