@@ -53,7 +53,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `sktest.lua` | Elemental Stormkeeper (`SPEC=262`) | 10 |
 | `dwtest.lua` | Doom Winds | 4 |
 | `elvkey.lua`, `elvkey_sham.lua`, `moonkey.lua` | ElvUI/moon keybindings | 5 / 5 / 5 |
-| `layouttest.lua` | display layout migration + Volley | 12 |
+| `layouttest.lua` | display layout migration + Volley + AOE preview in Automatic mode | 15 |
 | `scen/gen_harness.lua` + `assa/outlaw/shadow/mage.lua` | generic scenario harness (any class: power types, buffs, debuffs, cooldowns, charges, combat log) + Assassination, Outlaw, Shadow, Mage | 21 / 24 / 21 / 40 |
 | `scripttest.lua` | evaluate every condition of a spec in the mock (`SPEC=<id>`) | 0 compile, 0 runtime errors |
 

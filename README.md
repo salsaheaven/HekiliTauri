@@ -29,8 +29,9 @@ The addon shows you in real time which ability to press next. It is based on the
 ## Usage
 
 - `/hekili` (or `/hek`) opens the options.
-- **Main display ("Primary"):** large icon row, recommends for the currently detected number of enemies.
-- **AOE display:** small single icon to the left, shows the recommendation for 3+ enemies.
+- **Main display ("Primary"):** large icon row. In **Automatic** mode it follows the detected number of enemies; in **Single-Target** mode it stays on the single-target rotation; in **AOE** mode it always shows AOE.
+- **AOE display:** small single icon to the left, a preview of the multi-target recommendation. Shown in Single-Target and Automatic mode, hidden in AOE mode (the main row already shows AOE there).
+- **Mode switch:** `/hekili` → *Toggles* (can be bound to a key). The mode is stored per character.
 - **Moving:** `/hekili` → *General* → untick **Locked**, drag the displays with the mouse, lock again.
 - **Only one display:** `/hekili` → *Displays* → select "AOE" → untick **Enabled**.
 - The small number at the bottom right of the first icon is the number of detected enemies.

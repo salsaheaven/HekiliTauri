@@ -10,6 +10,10 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.1 (2026-12-06) – AOE preview in Automatic mode, no issue form
+- The small AOE display is now also shown in **Automatic** mode. The original only showed it in Single-Target mode, so it seemed to "disappear" on characters switched to Automatic (the mode is stored per character). It stays hidden in AOE mode, where the main row already shows AOE. Applied once to saved displays; if you switch it off afterwards (*Displays* → *Mode Visibility*), that is kept.
+- Removed the **Issue Reporting** tab from the options. It pointed to the original Hekili issue tracker on CurseForge, which does not exist anymore and never covered this fork. Report problems in this repository's GitHub issues instead.
+
 ### 0.3.0 (2026-12-06) – All missing DPS specs
 **New: Mage (Arcane, Fire, Frost), Shadow Priest, Rogue Assassination and Outlaw** – final SimC 7.3.5 lists, every value checked against the SimC spell database, scenario tests with the real recommendation engine.
 - **Arcane:** Arcane Charges as a resource (Arcane Blast +125 % cost per charge, read live from the client), Arcane Missiles procs, Presence of Mind, Arcane Power (−30 % cost), Charged Up, Mark of Aluneth. SimC's burn phase (`start_burn_phase`/`stop_burn_phase`) is derived from the game: it starts with Rune of Power/Mark of Aluneth/Arcane Power while Arcane Power is ready and ends with Evocation; the average burn length is measured.

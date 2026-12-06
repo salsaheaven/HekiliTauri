@@ -35,7 +35,7 @@ step "6. Unit-Tests"
 expect "$(python3 loadtest.py DRUID baltest2.lua 2>&1 | grep -c ^PASS)" "35" "Balance baltest2"
 expect "$(python3 loadtest.py DRUID baltest3.lua 2>&1 | grep -c ^PASS)" "16" "Feral/Guardian baltest3"
 expect "$(python3 loadtest.py DRUID baltest4.lua 2>&1 | grep -c ^PASS)" "9"  "Druid baltest4"
-expect "$(python3 loadtest.py HUNTER layouttest.lua 2>&1 | grep -c ^PASS)" "12" "Display layout + Volley"
+expect "$(python3 loadtest.py HUNTER layouttest.lua 2>&1 | grep -c ^PASS)" "15" "Display layout + Volley + AOE preview"
 for t in "SHAMAN dwtest 4" "SHAMAN elvkey_sham 5" "DRUID elvkey 5" "DRUID moonkey 5"; do
   set -- $t; expect "$(python3 loadtest.py $1 $2.lua 2>&1 | grep -c ^PASS)" "$3" "$2"
 done

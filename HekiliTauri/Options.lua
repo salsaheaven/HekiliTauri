@@ -719,6 +719,15 @@ function ns.convertDisplays()
     for i in ipairs( Hekili.DB.profile.displays ) do
         convertDisplay( i )
     end
+
+    -- HekiliTauri 0.3.1: the small AOE preview is also shown in Automatic mode (original: Single-Target only).
+    -- One-time per display; only standard AOE displays ('Standard AOE Display' visibility) are touched.
+    for _, display in ipairs( Hekili.DB.profile.displays ) do
+        if not display.tauriAutoAOE and display.Name and display.Name:match( " AOE$" ) and display.quickVisStyle == 'b' then
+            display.showAuto = true
+            display.tauriAutoAOE = true
+        end
+    end
 end
 
 
@@ -840,7 +849,7 @@ local displayOptionInfo = {
         b = {
             showST = true,
             showAE = false,
-            showAuto = false,
+            showAuto = true, -- HekiliTauri 0.3.1: AOE preview also in Automatic mode
             showSwitchAE = false,
             showSwitchAuto = true
         },
@@ -1355,8 +1364,8 @@ ns.newDisplayOption = function( key )
                         "It will be displayed in all modes, regardless of the Switch Type or Current Mode.\n\n" ..
                         "|cFFFFD100Standard AOE Display|r - This display is shown like an AOE display as created by the author of this addon. " ..
                         "It will only be displayed when your addon is setup to switch between Single-Target and Automatic target " ..
-                        "detection, and is currently in Single-Target mode. (When paired with a Standard Primary Display, this provides you " ..
-                        "with two displays, one for Single-Target and one for AOE, based on your Current Mode.)",
+                        "detection, and is currently in Single-Target or Automatic mode (HekiliTauri: also in Automatic, as a preview " ..
+                        "of the multi-target recommendation). It is hidden in AOE mode, where the Primary display already shows AOE.",
                         values = {
                             a = 'Standard Primary Display',
                             b = 'Standard AOE Display',
@@ -5010,7 +5019,7 @@ function Hekili:GetOptions()
                                 end
                             end
                             
-                            output = output .. "\n\nPlease see the |cFFFFD100Issue Reporting|r tab for information about reporting bugs.\n"
+                            output = output .. "\n"
                             return output
                         end,
                         fontSize = "medium",
@@ -6083,91 +6092,6 @@ function Hekili:GetOptions()
                 hidden = function()
                     return not Hekili.Skeleton
                 end,
-            },
-            IssueReport = {
-                type = "group",
-                name = "Issue Reporting",
-                order = 81,
-                args = {
-                    header = {
-                        type = "description",
-                        name = "If you are having a technical issue with the addon, please submit an issue report via the link below.  When submitting your report, please include the information " ..
-                            "below (specialization, talents, traits, gear), which can be copied and pasted for your convenience.",
-                        order = 10,
-                        fontSize = "medium",
-                        width = "full",
-                    },
-                    profile = {
-                        type = "input",
-                        name = "Character Data",
-                        order = 20,
-                        width = "full",
-                        multiline = 10,
-                        get = function ()
-                            local s = state
-
-                            local spec = s.spec.key
-
-                            local talents
-                            for k, v in orderedPairs( s.talent ) do
-                                if v.enabled then
-                                    if talents then talents = format( "%s\n    %s", talents, k )
-                                    else talents = k end
-                                end
-                            end
-
-                            local traits
-                            for k, v in orderedPairs( s.artifact ) do
-                                if v.rank > 0 then
-                                    if traits then traits = format( "%s\n    %s=%d", traits, k, v.rank )
-                                    else traits = format( "%s=%d", k, v.rank ) end
-                                end
-                            end
-
-                            local sets
-                            for k, v in orderedPairs( class.gearsets ) do
-                                if s.set_bonus[ k ] > 0 then
-                                    if sets then sets = format( "%s\n    %s=%d", sets, k, s.set_bonus[k] )
-                                    else sets = format( "%s=%d", k, s.set_bonus[k] ) end
-                                end
-                            end
-
-                            local gear
-                            for k, v in pairs( state.set_bonus ) do
-                                if type(k) == 'string' and v > 0 then
-                                    if gear then gear = format( "%s\n    %s=%d", gear, k, v )
-                                    else gear = format( "    %s=%d", k, v ) end
-                                end
-                            end
-
-                            return format( "build: %s\n" ..
-                                "level: %d\n" ..
-                                "class: %s\n" ..
-                                "spec: %s\n\n" ..
-                                "talents: %s\n\n" ..
-                                "traits: %s\n\n" ..
-                                "sets/legendaries/artifacts: %s\n\n" ..
-                                "gear: %s",
-                                Hekili.Version or "no info",
-                                UnitLevel( 'player' ) or 0,
-                                class.file or "NONE",
-                                spec or "none",
-                                talents or "none",
-                                traits or "none",
-                                sets or "none",
-                                gear or "none" )
-                        end,
-                        set = function () return end
-                    },
-                    link = {
-                        type = "input",
-                        name = "Link",
-                        order = 30,
-                        width = "full",
-                        get = function() return "https://wow.curseforge.com/projects/hekili/issues" end,
-                        set = function() return end,
-                    }
-                }
             },
             make_defaults = {
                 type = 'group',

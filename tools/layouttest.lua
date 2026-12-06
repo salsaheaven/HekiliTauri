@@ -26,6 +26,14 @@ chk("danach: eigene Position bleibt",ma.x==77,ma.x)
 mp.Default=false; mp.Release=20180317; mp.x=5
 ns.restoreDefaults('displays')
 chk("Default=false bleibt unangetastet",mp.x==5,mp.x)
+-- 0.3.1: AOE-Vorschau auch im Automatik-Modus
+ma.showAuto=false; ma.tauriAutoAOE=nil; ma.quickVisStyle='b'
+local mb=find("Beast Mastery AOE"); mb.showAuto=false; mb.tauriAutoAOE=nil; mb.quickVisStyle='z'
+ns.convertDisplays()
+chk("0.3.1: AOE in Automatik sichtbar",ma.showAuto==true,tostring(ma.showAuto))
+chk("0.3.1: eigene Sichtbarkeit (z) bleibt",mb.showAuto==false,tostring(mb.showAuto))
+ma.showAuto=false; ns.convertDisplays()
+chk("0.3.1: nur einmalig (eigenes Abschalten bleibt)",ma.showAuto==false,tostring(ma.showAuto))
 -- Volley
 local v=ns.class.abilities.volley
 chk("Salve off-GCD",v.gcdType=="off",v.gcdType)
