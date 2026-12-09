@@ -4,7 +4,7 @@
 --   pow = { [SPELL_POWER_X] = value }, powmax = {...}, regen = energy regen/s, buffs = {{id=,rem=,stack=,dur=}},
 --   dots = {...} (on target), cd = { [spellID] = {remaining, duration} }, charges = { [id] = {cur,max,rem,dur} },
 --   talents = {"key",...}, art = {trait=rank}, gear = {set=count}, equip = {"key",...}, enemies = n, ttd = s,
---   thp = target health %, prev = "ability", precombat = true, moving = true
+--   thp = target health %, prev = "ability", precombat = true, moving = true, reforecast = true (forecast resources again after talents are set)
 local st=ns.state
 OUT={}
 local function log(s) OUT[#OUT+1]=s end
@@ -113,6 +113,8 @@ local function post(cfg)
   for k in pairs(st.variable) do st.variable[k]=nil end
   ns.castsOn[1]=cfg.prev; ns.castsOn[2]=nil
   if cfg.post then cfg.post() end
+  -- talents/gear are only known after post(): forecast resources again like the client would (0.3.2)
+  if cfg.reforecast then pcall(ns.forecastResources) end
 end
 
 local function info()

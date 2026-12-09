@@ -72,6 +72,11 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
 - Volley (194386): off-GCD according to spell data, cooldown 1.5 s without haste scaling (0.2.8).
 - "Call Pet" is recommended when no pet is out and Lone Wolf is not talented – that is intended.
 
+### Beast Mastery focus forecast (0.3.2)
+- The SimC list pools focus for Kill Command (`cobra_shot` only if KC is further away than `focus.time_to_max`), so the forecast must include every focus source, otherwise the addon waits too long.
+- Regen models: Aspect of the Wild (10/s, aura `aspect_of_the_wild`), Dire Beast (`dire_beast_1..3`, feign auras that scan the player for spell 120694 sorted by expiration, 3 per 2 s, +3 Dire Stable), Dire Frenzy (`dire_frenzy_1..5`, 6 per 2 s, +3 Dire Stable). Ticks every 2 s from application.
+- Not modeled: Aspect of the Wild also lowers the GCD of KC/Cobra/Multi-Shot/Dire Beast by 0.2 s (spell 193530 effect 3), and the SimC note that the KC GCD is reduced twice by haste.
+
 ## Displays (0.2.8)
 - `tools/unifylayout.py <version>` sets the layout fields of all Primary/AOE defaults (except Guardian/Brewmaster) from "Balance Primary/AOE": main row x 0 / y −230, 4 icons (first 50 px); AOE x −135 / y −230, 1 icon 40 px. Logic fields stay unchanged.
 - Because `restoreDefaults` only fills `nil` fields (ARCHITECTURE §3), `Classes.lua` overwrites the fields in `ns.tauriLayoutKeys` once if `saved.Release < ns.tauriLayoutVersion` and the display has `Default = true`. Test: `tools/layouttest.lua` (12).

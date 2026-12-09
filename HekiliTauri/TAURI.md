@@ -10,6 +10,14 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.2 (2026-12-09) – Beast Mastery: no more idle time from wrong focus forecast
+Reported in game: following the addon as BM, you sometimes stood around doing nothing. Cause: the focus forecast ignored most of BM's extra focus, so `focus.time_to_max` was too long and the SimC line `cobra_shot,if=cooldown.kill_command.remains>focus.time_to_max&…` held Cobra Shot back while waiting for Kill Command.
+- **Aspect of the Wild** (+10 focus per second): never forecast because of a typo in the regen model (`spect_of_the_wild`, original bug). Predicted duration is now 10 s (+1 s per Wilderness Expert rank) instead of 14 s.
+- **Dire Beast** (3 focus per 2 s, +3 with Dire Stable): there was no aura for the focus buff at all, so it was never forecast. Every beast has its own buff with the same spell ID 120694; up to three are now tracked (`dire_beast_1..3`) and a cast in the prediction adds one.
+- **Dire Frenzy:** focus ticks are now forecast every 2 s from application (before, the tick phase could be off by one second).
+- Example (scenario B02): 70/120 focus, Kill Command in 4 s, Aspect of the Wild active. Before: wait 4 s for Kill Command. Now: Cobra Shot right away.
+- New scenario test `scen/bm.lua` (10 checks); regress.sh 53 OK.
+
 ### 0.3.1 (2026-12-06) – AOE preview in Automatic mode, no issue form
 - The small AOE display is now also shown in **Automatic** mode. The original only showed it in Single-Target mode, so it seemed to "disappear" on characters switched to Automatic (the mode is stored per character). It stays hidden in AOE mode, where the main row already shows AOE. Applied once to saved displays; if you switch it off afterwards (*Displays* → *Mode Visibility*), that is kept.
 - Removed the **Issue Reporting** tab from the options. It pointed to the original Hekili issue tracker on CurseForge, which does not exist anymore and never covered this fork. Report problems in this repository's GitHub issues instead.

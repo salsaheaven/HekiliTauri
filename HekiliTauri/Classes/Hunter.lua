@@ -101,10 +101,10 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                 resource = 'focus',
 
                 spec = 'beast_mastery',
-                aura = 'spect_of_the_wild',
+                aura = 'aspect_of_the_wild', -- HekiliTauri 0.3.2: typo 'spect_of_the_wild' meant AotW focus was never forecast
 
                 last = function ()
-                    local app = state.buff.aspect_oF_the_wild.applied
+                    local app = state.buff.aspect_of_the_wild.applied
                     local t = state.query_time
 
                     return app + floor( t - app )
@@ -114,21 +114,61 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                 value = 10,
             },
 
-            dire_beast = {
+            -- HekiliTauri 0.3.2: Dire Beast focus (spell 120694, 3 focus per 2 s, +3 with Dire Stable). Every beast has its own
+            -- buff with the same ID, so up to three are tracked as dire_beast_1..3 (sorted by expiration).
+            dire_beast_1 = {
                 resource = 'focus',
 
                 spec = 'beast_mastery',
-                aura = 'dire_beast',
+                aura = 'dire_beast_1',
 
                 last = function ()
-                    local app = state.buff.dire_beast.applied
+                    local app = state.buff.dire_beast_1.applied
                     local t = state.query_time
 
-                    return app + floor( t - app )
+                    return app + floor( ( t - app ) / 2 ) * 2
                 end,
 
                 interval = 2,
-                value = 3,
+                value = function () return state.talent.dire_stable.enabled and 6 or 3 end,
+            },
+
+            -- HekiliTauri 0.3.2: Dire Beast focus (spell 120694, 3 focus per 2 s, +3 with Dire Stable). Every beast has its own
+            -- buff with the same ID, so up to three are tracked as dire_beast_1..3 (sorted by expiration).
+            dire_beast_2 = {
+                resource = 'focus',
+
+                spec = 'beast_mastery',
+                aura = 'dire_beast_2',
+
+                last = function ()
+                    local app = state.buff.dire_beast_2.applied
+                    local t = state.query_time
+
+                    return app + floor( ( t - app ) / 2 ) * 2
+                end,
+
+                interval = 2,
+                value = function () return state.talent.dire_stable.enabled and 6 or 3 end,
+            },
+
+            -- HekiliTauri 0.3.2: Dire Beast focus (spell 120694, 3 focus per 2 s, +3 with Dire Stable). Every beast has its own
+            -- buff with the same ID, so up to three are tracked as dire_beast_1..3 (sorted by expiration).
+            dire_beast_3 = {
+                resource = 'focus',
+
+                spec = 'beast_mastery',
+                aura = 'dire_beast_3',
+
+                last = function ()
+                    local app = state.buff.dire_beast_3.applied
+                    local t = state.query_time
+
+                    return app + floor( ( t - app ) / 2 ) * 2
+                end,
+
+                interval = 2,
+                value = function () return state.talent.dire_stable.enabled and 6 or 3 end,
             },
 
             dire_frenzy_1 = {
@@ -142,7 +182,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                     local app = state.buff.dire_frenzy_1.applied
                     local t = state.query_time
 
-                    return app + floor( t - app )
+                    return app + floor( ( t - app ) / 2 ) * 2 -- HekiliTauri 0.3.2: ticks every 2 s
                 end,
 
                 interval = 2,
@@ -160,7 +200,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                     local app = state.buff.dire_frenzy_2.applied
                     local t = state.query_time
 
-                    return app + floor( t - app )
+                    return app + floor( ( t - app ) / 2 ) * 2 -- HekiliTauri 0.3.2: ticks every 2 s
                 end,
 
                 interval = 2,
@@ -178,7 +218,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                     local app = state.buff.dire_frenzy_3.applied
                     local t = state.query_time
 
-                    return app + floor( t - app )
+                    return app + floor( ( t - app ) / 2 ) * 2 -- HekiliTauri 0.3.2: ticks every 2 s
                 end,
 
                 interval = 2,
@@ -196,7 +236,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                     local app = state.buff.dire_frenzy_4.applied
                     local t = state.query_time
 
-                    return app + floor( t - app )
+                    return app + floor( ( t - app ) / 2 ) * 2 -- HekiliTauri 0.3.2: ticks every 2 s
                 end,
 
                 interval = 2,
@@ -214,7 +254,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
                     local app = state.buff.dire_frenzy_5.applied
                     local t = state.query_time
 
-                    return app + floor( t - app )
+                    return app + floor( ( t - app ) / 2 ) * 2 -- HekiliTauri 0.3.2: ticks every 2 s
                 end,
 
                 interval = 2,
@@ -311,6 +351,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
         addTrait( "raptors_cry", 203638 )
         addTrait( "sharpened_fang", 203566 )
         addTrait( "slithering_serpents", 238051 ) -- BM trait
+        addTrait( "wilderness_expert", 197038 ) -- HekiliTauri 0.3.2: +1 s Aspect of the Wild per rank
         addTrait( "survival_of_the_fittest", 190514 )
         addTrait( "talon_bond", 238089 )
         addTrait( "talon_strike", 203563 )
@@ -392,7 +433,33 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
         addAura( "wyvern_sting", 19386, "duration", 30 ) -- Remove when hit.
     
         -- Auras: BM
-        addAura( 'aspect_of_the_wild', 193530, 'duration', 14 )
+        addAura( 'aspect_of_the_wild', 193530, 'duration', 10 ) -- HekiliTauri 0.3.2: 10 s (+1 s per Wilderness Expert rank), was 14
+        -- HekiliTauri 0.3.2: Dire Beast focus buffs (one per beast, all spell 120694), see the regen model.
+        local G, tsort = _G, table.sort -- upvalues: the feign function runs with the state as environment
+        local function feignDireBeast( n )
+            return function ()
+                local buff = state.buff
+                local exp = {}
+                local i = 1
+                while true do
+                    local name, _, _, _, _, duration, expires, _, _, _, spellID = G.UnitBuff( "player", i )
+                    if not name then break end
+                    if spellID == 120694 and expires and expires > 0 then exp[ #exp + 1 ] = { expires, duration } end
+                    i = i + 1
+                end
+                tsort( exp, function( a, b ) return a[1] < b[1] end )
+                local e = exp[ n ]
+                local b = buff[ 'dire_beast_' .. n ]
+                b.name = 'Dire Beast'
+                b.count = e and 1 or 0
+                b.expires = e and e[1] or 0
+                b.applied = e and ( e[1] - e[2] ) or 0
+                b.caster = 'player'
+            end
+        end
+        addAura( 'dire_beast_1', -110, 'name', 'Dire Beast', 'duration', 8, 'feign', feignDireBeast( 1 ) )
+        addAura( 'dire_beast_2', -111, 'name', 'Dire Beast', 'duration', 8, 'feign', feignDireBeast( 2 ) )
+        addAura( 'dire_beast_3', -112, 'name', 'Dire Beast', 'duration', 8, 'feign', feignDireBeast( 3 ) )
         addAura( 'bestial_ferocity', 191413, 'duration', 6 )
             addMetaFunction( 'state', 'bestial_ferocity', function () return buff.bestial_ferocity end )
 
@@ -667,7 +734,7 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
         end )
 
         addHandler( 'aspect_of_the_wild', function ()
-            applyBuff( 'aspect_of_the_wild' )
+            applyBuff( 'aspect_of_the_wild', 10 + artifact.wilderness_expert.rank )
         end )
         
         
@@ -757,6 +824,14 @@ if select( 2, UnitClass( 'player' ) ) == 'HUNTER' then
             end
 
             if equipped.the_mantle_of_command then applyBuff( 'the_mantle_of_command' ) end
+
+            -- HekiliTauri 0.3.2: focus buff of the new beast (regen model dire_beast_1..3).
+            for i = 1, 3 do
+                if buff[ 'dire_beast_' .. i ].down then
+                    applyBuff( 'dire_beast_' .. i, 8 )
+                    break
+                end
+            end
         end )
         
     	addAbility( 'dire_frenzy', {

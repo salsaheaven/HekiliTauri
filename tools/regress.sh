@@ -48,7 +48,7 @@ for x in "destro 23" "destro_mech 26" "demo 53" "affli 12"; do
   expect "$(python3 loadtest.py WARLOCK /tmp/hekilitauri_wl.lua 2>&1 | grep -c ^PASS)" "$2" "Warlock $1"
 done
 
-for x in "ROGUE assa 21" "ROGUE outlaw 24" "PRIEST shadow 21" "MAGE mage 40"; do
+for x in "ROGUE assa 21" "ROGUE outlaw 24" "PRIEST shadow 21" "MAGE mage 40" "HUNTER bm 10"; do
   set -- $x; cat scen/gen_harness.lua scen/$2.lua > /tmp/hekilitauri_gen.lua
   expect "$(python3 loadtest.py $1 /tmp/hekilitauri_gen.lua 2>&1 | grep -c ^PASS)" "$3" "$2 scenarios"
 done
