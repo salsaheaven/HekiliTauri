@@ -42,6 +42,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `run.py`, `variants.py`, `skvar.py` | SimC runs and APL variants (regex replacements) | needs SimC |
 | `logs/split.py` | cut `WoWCombatLog.txt` into one file per fight (with the fight journal from the SavedVariables: named by date/character/spec/target) | `python3 logs/split.py WoWCombatLog.txt WTF/Account/<ACCOUNT>/SavedVariables/HekiliTauri.lua fights/` |
 | `autologtest.lua` | automatic combat log + fight journal (mock) | `python3 loadtest.py WARRIOR autologtest.lua` → 16 PASS |
+| `logs/bmcheck.py` | Beast Mastery check per fight file: idle gaps classified (pooling for Kill Command / KC ready / focus for Cobra), KC delays, focus cap | `python3 logs/bmcheck.py fights/*.txt` |
 | `logs/parse.py`, `logs/timeline.py` | analyse a combat log (DPS, average hit, timeline, uptimes) | `PLAYER=Name-realm python3 logs/parse.py WoWCombatLog.txt` |
 | `logs/myvar.py` | APL variants with your own character profile | needs SimC + `/tmp/prof.simc` |
 
