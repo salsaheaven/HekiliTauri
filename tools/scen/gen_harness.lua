@@ -1,6 +1,6 @@
 -- Generic scenario harness (HekiliTauri 0.3.0): real Hekili engine in the mock with a controlled game state.
 -- Usage: cat scen/gen_harness.lua scen/<spec>.lua > /tmp/x.lua && python3 loadtest.py <CLASS> /tmp/x.lua
--- In the scenario file: SETSPEC(key, id, "Display Name"), then RUN/QUEUE/RESET with a state table:
+-- In the scenario file: SETSPEC(key, id, "Display Name"), then RUN/QUEUE/RESET with a state table (QUEUE(name, cfg, expect, n) shows n icons, default 4):
 --   pow = { [SPELL_POWER_X] = value }, powmax = {...}, regen = energy regen/s, buffs = {{id=,rem=,stack=,dur=}},
 --   dots = {...} (on target), cd = { [spellID] = {remaining, duration} }, charges = { [id] = {cur,max,rem,dur} },
 --   talents = {"key",...}, art = {trait=rank}, gear = {set=count}, equip = {"key",...}, enemies = n, ttd = s,
@@ -135,18 +135,19 @@ function RUN(name,cfg,expect)
   return a
 end
 
-function QUEUE(name,cfg,expect)
+function QUEUE(name,cfg,expect,n)
   prep(cfg)
   ns.UI.Displays[DISP]=ns.UI.Displays[DISP] or {}
   local UI=ns.UI.Displays[DISP]; UI.Recommendations=UI.Recommendations or {}
   local origReset=st.reset
   st.reset=function(...) local r={origReset(...)} post(cfg) return unpack(r) end
-  Hekili.DB.profile.displays[DISP].numIcons=4
+  n=n or 4
+  Hekili.DB.profile.displays[DISP].numIcons=n
   local ok,e=pcall(Hekili.ProcessHooks,Hekili,DISP)
   st.reset=origReset
   if not ok then log("FAIL "..name.." ProcessHooks: "..tostring(e)) return end
   local got={}
-  for i=1,4 do local q=UI.Recommendations[i]; got[i]=q and (q.actionName or "?") or "-" end
+  for i=1,n do local q=UI.Recommendations[i]; got[i]=q and (q.actionName or "?") or "-" end
   local gs=table.concat(got,", ")
   log(((expect==nil and "INFO ") or (gs==expect and "PASS ") or "FAIL ")..name..": "..gs..(expect and (" (expected "..expect..")") or ""))
 end

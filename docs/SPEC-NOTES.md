@@ -65,6 +65,7 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
 - **Elemental:** final SimC 7.3.5 lists (T21). Tauri adjustments from simulation and combat logs:
   - Icefury build: Lava Burst before Stormkeeper while Maelstrom < 110 (+0.25 %).
   - Stormkeeper Lightning Bolts right after Flame Shock as soon as `buff.stormkeeper.remains < gcd * (buff.stormkeeper.stack + 1)` – before, charges expired (+0.4–0.6 %).
+  - 0.3.3: replaced by `ele_sk_dump` / `ele_if_dump` (Shaman.lua, `eleDump()`): Stormkeeper and Icefury planned together, earliest deadline first, with a reaction time per GCD (setting `ele_reaction_time`, 0.25 s) and room for one 2 s cast. Used in "single if" (lines 2–3), "single lr" (line 2) and "single asc" (line 4).
 - **Enhancement:** in the original, Doom Winds wrongly granted 15 Maelstrom per swing (7.3.5: no extra Maelstrom). Regen model corrected. Test `tools/dwtest.lua`.
 
 ## Hunter

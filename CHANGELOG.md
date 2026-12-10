@@ -2,6 +2,14 @@
 
 All versions of HekiliTauri. Every version is its own commit in the Git history (titled "HekiliTauri <version>"); `git diff` between two of them shows the exact changes.
 
+### 0.3.3 (2026-12-10) – Elemental: Stormkeeper charges and Icefury Frost Shocks no longer expire
+Reported in game: after Stormkeeper not all Lightning Bolts were spent, and Icefury Frost Shocks expired. Cause: the conditions only looked at one buff at a time and assumed zero reaction time. Stormkeeper (3 charges) and Icefury (4 Frost Shocks) often overlap and then need up to 7 instant GCDs; the old Stormkeeper line (`remains < gcd x (stack+1)`) ran ahead of the Icefury line, and an Elemental Blast or Lava Burst right before the deadline left exactly zero room.
+- New state expressions `ele_sk_dump` / `ele_if_dump`: both buffs are planned like a deadline schedule (earliest expiration first). Slack = remains − all instant casts due until then × (GCD + reaction time). As soon as the smallest slack is shorter than one normal cast (2 s × haste + reaction time), the buff that expires first is spent now.
+- Lists: "single if" line 2 is now `lightning_bolt,if=ele_sk_dump`, new line 3 `frost_shock,if=ele_if_dump`; "single lr" and "single asc" get the same Stormkeeper line right after Flame Shock.
+- New option *Elemental: Reaction Time per Cast* (default 0.25 s) in the class options: raise it if charges still expire, lower it if they are spent too early.
+- Example (scenario E01): 3 Stormkeeper charges and 2 Icefury stacks with 9 s left, Elemental Blast ready. Before: Elemental Blast first, then the instants with no room for reaction time. Now: all five instants first.
+- New scenario test `scen/ele.lua` (9 checks), `sktest.lua` updated; regress.sh 54 OK.
+
 ### 0.3.2 (2026-12-09) – Beast Mastery: no more idle time from wrong focus forecast
 Reported in game: following the addon as BM, you sometimes stood around doing nothing. Cause: the focus forecast ignored most of BM's extra focus, so `focus.time_to_max` was too long and the SimC line `cobra_shot,if=cooldown.kill_command.remains>focus.time_to_max&…` held Cobra Shot back while waiting for Kill Command.
 - **Aspect of the Wild** (+10 focus per second): never forecast because of a typo in the regen model (`spect_of_the_wild`, original bug). Predicted duration is now 10 s (+1 s per Wilderness Expert rank) instead of 14 s.

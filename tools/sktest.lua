@@ -22,8 +22,8 @@ local R={}
 local function chk(l,c,i) R[#R+1]=(c and "PASS " or "FAIL ")..l..(i~=nil and (" ["..tostring(i).."]") or "") end
 local li,lst
 for i,list in ipairs(Hekili.DB.profile.actionLists) do if list.Name=="SimC Elemental: single if" then li,lst=i,list end end
-chk("Liste gefunden, Version 20261127.1",lst and lst.Release==20261127.1,lst and lst.Release)
-chk("Aktion 2 = Blitzschlag",lst.Actions[2].Ability=="lightning_bolt")
+chk("Liste gefunden, Version 20261210.1",lst and lst.Release==20261210.1,lst and lst.Release)
+chk("Aktion 2 = Blitzschlag (ele_sk_dump), Aktion 3 = Frostschock (ele_if_dump)",lst.Actions[2].Ability=="lightning_bolt" and lst.Actions[2].Script=="ele_sk_dump" and lst.Actions[3].Ability=="frost_shock" and lst.Actions[3].Script=="ele_if_dump")
 local sc=S[li..":2"]; chk("Skript kompiliert",sc and not sc.Error and sc.Conditions,sc and sc.Error)
 local realbuff=st.buff
 local function eval(stack,rem)
@@ -33,10 +33,13 @@ local function eval(stack,rem)
 end
 local g=st.gcd
 chk("gcd plausibel",type(g)=="number" and g>0.7 and g<=1.5,g)
-chk("2 Ladungen, 2,0 s Rest → Blitz",eval(2,2.0)==true)
-chk("2 Ladungen, 3,5 s Rest → Blitz (< 3 GCD)",eval(2,g*3-0.1)==true)
-chk("2 Ladungen, 10 s Rest → noch warten",eval(2,10)==false)
-chk("3 Ladungen, 5 s Rest → Blitz",eval(3,g*4-0.1)==true)
-chk("1 Ladung, 3,5 s Rest → noch warten",eval(1,g*2+0.5)==false)
-chk("kein Sturmhüter → nein",eval(0,0)==false)
+-- 0.3.3: spend when remains - stacks x (GCD + 0.25 s) < 2 s x haste + 0.25 s (no Icefury buff here)
+local h=st.spell_haste
+local function need(n) return n*(g+0.25)+2*h+0.25 end
+chk("2 Ladungen, 2,0 s Rest -> Blitz",eval(2,2.0)==true)
+chk("2 Ladungen, knapp unter der Grenze -> Blitz",eval(2,need(2)-0.05)==true)
+chk("2 Ladungen, 10 s Rest -> noch warten",eval(2,10)==false)
+chk("3 Ladungen, knapp unter der Grenze -> Blitz",eval(3,need(3)-0.05)==true)
+chk("1 Ladung, knapp über der Grenze -> noch warten",eval(1,need(1)+0.1)==false)
+chk("kein Sturmhüter -> nein",eval(0,0)==false)
 print(table.concat(R,"\n"))

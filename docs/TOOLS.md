@@ -21,7 +21,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 
 | Script | Purpose | Usage (from `tools/`) |
 |---|---|---|
-| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 53 OK, 0 FAIL |
+| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 54 OK, 0 FAIL |
 | `setup.sh` | dependencies, optionally original + SimC | `bash setup.sh [--orig Hekili.zip] [--simc]` |
 | `spellinfo.py` | compact SimC spell data: by ID, by name, or all talents of a class | `python3 spellinfo.py 1856`, `-n "Roll the Bones"`, `-t rogue`, `-v` for descriptions |
 | `syntaxcheck.py` | compile all Lua files with Lua 5.1 | `python3 syntaxcheck.py [<root>]` |
@@ -54,7 +54,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `dwtest.lua` | Doom Winds | 4 |
 | `elvkey.lua`, `elvkey_sham.lua`, `moonkey.lua` | ElvUI/moon keybindings | 5 / 5 / 5 |
 | `layouttest.lua` | display layout migration + Volley + AOE preview in Automatic mode | 15 |
-| `scen/gen_harness.lua` + `assa/outlaw/shadow/mage.lua` | generic scenario harness (any class: power types, buffs, debuffs, cooldowns, charges, combat log) + Assassination, Outlaw, Shadow, Mage, Beast Mastery | 21 / 24 / 21 / 40 / 10 |
+| `scen/gen_harness.lua` + `assa/outlaw/shadow/mage.lua` | generic scenario harness (any class: power types, buffs, debuffs, cooldowns, charges, combat log) + Assassination, Outlaw, Shadow, Mage, Beast Mastery, Elemental | 21 / 24 / 21 / 40 / 10 / 9 |
 | `scripttest.lua` | evaluate every condition of a spec in the mock (`SPEC=<id>`) | 0 compile, 0 runtime errors |
 
 ## SimulationCraft
