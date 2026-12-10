@@ -40,6 +40,10 @@ for t in "SHAMAN dwtest 4" "SHAMAN elvkey_sham 5" "DRUID elvkey 5" "DRUID moonke
   set -- $t; expect "$(python3 loadtest.py $1 $2.lua 2>&1 | grep -c ^PASS)" "$3" "$2"
 done
 expect "$(SPEC=262 python3 loadtest.py SHAMAN sktest.lua 2>&1 | grep -c ^PASS)" "10" "Elemental Stormkeeper sktest"
+expect "$(python3 loadtest.py WARRIOR autologtest.lua 2>&1 | grep -c ^PASS)" "16" "Automatic combat log + fight journal"
+rm -rf /tmp/hekilitauri_split
+expect "$(python3 logs/split.py logs/sample/WoWCombatLog.txt logs/sample/HekiliTauri.lua /tmp/hekilitauri_split | grep -c 'lines$')" "2" "split.py with fight journal"
+expect "$(ls /tmp/hekilitauri_split | grep -c 'Beast-Mastery_Nythendra')" "1" "split.py file name char/spec/target"
 
 step "7. Scenarios with the real recommendation engine"
 expect "$(python3 loadtest.py DRUID scen/balance_all.lua 2>&1 | grep -c ^PASS)" "47" "Balance scenarios"

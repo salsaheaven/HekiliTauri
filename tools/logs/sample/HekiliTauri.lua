@@ -1,0 +1,4 @@
+HekiliTauriDB = { ["global"] = { ["fightJournal"] = {
+ { ["start"]="2026-12-10 12:00:00", ["stop"]="2026-12-10 12:00:10", ["logTime"]="12/10 12:00:00", ["logTimeEnd"]="12/10 12:00:10", ["char"]="Till", ["spec"]="Elemental", ["specID"]=262, ["talents"]="3001331", ["ilvl"]=930, ["target"]="Training Dummy", ["dummy"]=true },
+ { ["start"]="2026-12-10 12:05:00", ["stop"]="2026-12-10 12:06:00", ["logTime"]="12/10 12:05:00", ["logTimeEnd"]="12/10 12:06:00", ["char"]="Jäger", ["spec"]="Beast Mastery", ["specID"]=253, ["talents"]="2212112", ["ilvl"]=925, ["zone"]="The Emerald Nightmare", ["difficulty"]="Heroic", ["target"]="Nythendra" },
+}}}

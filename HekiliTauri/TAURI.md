@@ -10,6 +10,12 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.4 (2026-12-10) – Automatic combat log and fight journal
+- **Automatic combat log** (`AutoLog.lua`): turned on in dungeons, raids and when you enter combat with a training dummy as target (by NPC ID or name in any client language), with advanced logging. Turned off again when you leave the instance or 15 s after the dummy fight, but only if HekiliTauri turned it on. Options: `/hekili` → *General* → *Automatic Combat Log* (dungeons, raids, dummies; all on by default).
+- **Fight journal:** WoW writes every fight into one `WoWCombatLog.txt`, and addons can neither create files nor write into the log. So every logged fight gets an entry in the SavedVariables (`HekiliTauriDB.global.fightJournal`, last 500): time, character, realm, spec, talents, item level, zone, difficulty, target. Saved on logout or `/reload`.
+- **`tools/logs/split.py`:** cuts `WoWCombatLog.txt` into one file per fight using the journal, named `date_character_spec_target.txt`, each with a header line (talents, item level, zone …) plus `index.csv`. Without the journal it cuts at boss encounters and 20 s pauses.
+- Tests: `autologtest.lua` (16 checks), split.py on a sample log; regress.sh 57 OK.
+
 ### 0.3.3 (2026-12-10) – Elemental: Stormkeeper charges and Icefury Frost Shocks no longer expire
 Reported in game: after Stormkeeper not all Lightning Bolts were spent, and Icefury Frost Shocks expired. Cause: the conditions only looked at one buff at a time and assumed zero reaction time. Stormkeeper (3 charges) and Icefury (4 Frost Shocks) often overlap and then need up to 7 instant GCDs; the old Stormkeeper line (`remains < gcd x (stack+1)`) ran ahead of the Icefury line, and an Elemental Blast or Lava Burst right before the deadline left exactly zero room.
 - New state expressions `ele_sk_dump` / `ele_if_dump`: both buffs are planned like a deadline schedule (earliest expiration first). Slack = remains − all instant casts due until then × (GCD + reaction time). As soon as the smallest slack is shorter than one normal cast (2 s × haste + reaction time), the buff that expires first is spent now.

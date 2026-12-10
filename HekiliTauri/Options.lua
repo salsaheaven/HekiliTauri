@@ -508,6 +508,10 @@ function Hekili:GetDefaults()
             Enabled = true,
             Locked = true,
             MinimapIcon = false,
+            -- HekiliTauri 0.3.4: automatic combat log (AutoLog.lua)
+            ['AutoLog Dungeons'] = true,
+            ['AutoLog Raids'] = true,
+            ['AutoLog Dummies'] = true,
 
             Artifact = true,
             CooldownArtifact = true,
@@ -4933,6 +4937,40 @@ function Hekili:GetOptions()
                         desc = "If checked, the minimap icon will be hidden.",
                         order = 3
                     },
+                    ['AutoLog'] = {
+                        type = "group",
+                        name = "Automatic Combat Log (HekiliTauri)",
+                        inline = true,
+                        order = 4,
+                        args = {
+                            ['AutoLog Description'] = {
+                                type = 'description',
+                                name = "Turns the combat log (Logs/WoWCombatLog.txt, advanced logging) on automatically and off again afterwards, so you can have your rotation checked later. " ..
+                                    "It only turns the log off if HekiliTauri turned it on.\n",
+                                order = 0,
+                                fontSize = "medium",
+                                width = 'full'
+                            },
+                            ['AutoLog Dungeons'] = {
+                                type = 'toggle',
+                                name = "In Dungeons",
+                                desc = "Log while you are in a dungeon (including Mythic+).",
+                                order = 1,
+                            },
+                            ['AutoLog Raids'] = {
+                                type = 'toggle',
+                                name = "In Raids",
+                                desc = "Log while you are in a raid instance.",
+                                order = 2,
+                            },
+                            ['AutoLog Dummies'] = {
+                                type = 'toggle',
+                                name = "At Training Dummies",
+                                desc = "Log when you enter combat with a training dummy as your target; stops 15 seconds after combat ends.",
+                                order = 3,
+                            },
+                        }
+                    },
                     ['Counter'] = {
                         type = "group",
                         name = "Target Count",
@@ -6449,6 +6487,9 @@ function Hekili:SetOption( info, input, ... )
                 ns.UI.Notification:EnableMouse( not input )
             end
             
+        elseif option:match( '^AutoLog' ) then
+            if ns.AutoLog then ns.AutoLog.CheckZone() end
+
         elseif option == 'MinimapIcon' then
             profile.iconStore.hide = input
             

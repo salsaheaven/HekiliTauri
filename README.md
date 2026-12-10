@@ -37,6 +37,14 @@ The addon shows you in real time which ability to press next. It is based on the
 - The small number at the bottom right of the first icon is the number of detected enemies.
 - Bloodlust/Heroism and major cooldowns can be toggled with keybindings (options → *Toggles*).
 
+### Automatic combat log
+
+HekiliTauri turns the combat log on in dungeons, raids and at training dummies and off again afterwards (`/hekili` → *General* → *Automatic Combat Log*). Every logged fight is also noted in a fight journal (character, spec, talents, item level, zone, target) in `WTF/Account/<ACCOUNT>/SavedVariables/HekiliTauri.lua`. To get one file per fight:
+
+```
+python3 tools/logs/split.py "World of Warcraft/Logs/WoWCombatLog.txt" "World of Warcraft/WTF/Account/<ACCOUNT>/SavedVariables/HekiliTauri.lua" fights/
+```
+
 ## Supported specializations
 
 | Class | Specialization | Status | List source |
@@ -90,7 +98,7 @@ Quick start:
 ```bash
 git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
 bash tools/setup.sh          # installs lupa (Lua in Python)
-bash tools/regress.sh        # full regression run, expected: 54 OK, 0 FAIL
+bash tools/regress.sh        # full regression run, expected: 57 OK, 0 FAIL
 ```
 
 ## Repository layout

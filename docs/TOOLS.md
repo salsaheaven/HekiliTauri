@@ -21,7 +21,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 
 | Script | Purpose | Usage (from `tools/`) |
 |---|---|---|
-| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 54 OK, 0 FAIL |
+| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 57 OK, 0 FAIL |
 | `setup.sh` | dependencies, optionally original + SimC | `bash setup.sh [--orig Hekili.zip] [--simc]` |
 | `spellinfo.py` | compact SimC spell data: by ID, by name, or all talents of a class | `python3 spellinfo.py 1856`, `-n "Roll the Bones"`, `-t rogue`, `-v` for descriptions |
 | `syntaxcheck.py` | compile all Lua files with Lua 5.1 | `python3 syntaxcheck.py [<root>]` |
@@ -40,6 +40,8 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `clonedisplay.py` | clone a display for a new spec (`SRC=<other class file>` to copy from another module) | `python3 clonedisplay.py <Class.lua> "<source>" "<new>" <spec> "<defaultAPL>" "<precombatAPL>" <version>` |
 | `unifylayout.py` | unify the layout of all displays | `python3 unifylayout.py <version>` |
 | `run.py`, `variants.py`, `skvar.py` | SimC runs and APL variants (regex replacements) | needs SimC |
+| `logs/split.py` | cut `WoWCombatLog.txt` into one file per fight (with the fight journal from the SavedVariables: named by date/character/spec/target) | `python3 logs/split.py WoWCombatLog.txt WTF/Account/<ACCOUNT>/SavedVariables/HekiliTauri.lua fights/` |
+| `autologtest.lua` | automatic combat log + fight journal (mock) | `python3 loadtest.py WARRIOR autologtest.lua` → 16 PASS |
 | `logs/parse.py`, `logs/timeline.py` | analyse a combat log (DPS, average hit, timeline, uptimes) | `PLAYER=Name-realm python3 logs/parse.py WoWCombatLog.txt` |
 | `logs/myvar.py` | APL variants with your own character profile | needs SimC + `/tmp/prof.simc` |
 
