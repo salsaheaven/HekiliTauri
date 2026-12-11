@@ -68,6 +68,8 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
   - 0.3.3: replaced by `ele_sk_dump` / `ele_if_dump` (Shaman.lua, `eleDump()`): Stormkeeper and Icefury planned together, earliest deadline first, with a reaction time per GCD (setting `ele_reaction_time`, 0.25 s) and room for one 2 s cast. Used in "single if" (lines 2–3), "single lr" (line 2) and "single asc" (line 4).
 - **Enhancement:** in the original, Doom Winds wrongly granted 15 Maelstrom per swing (7.3.5: no extra Maelstrom). Regen model corrected. Test `tools/dwtest.lua`.
 
+- Log check 2026-12-11 (Icefury build, log of 2026-11-27 = version 0.2.5, before the 0.3.3 fix): dummy 3 min + Cenarius heroic: 5 Stormkeeper charges and 12 Icefury stacks expired, almost always when both buffs overlapped – the case 0.3.3 plans for. Flame Shock uptime 92–100 %, Lava Surge fine. Note: Tauri logs no `SPELL_AURA_REMOVED_DOSE`, stacks have to be counted from the casts.
+
 ## Hunter
 - The lists are the final 7.3.5 lists of the original author (verified, unchanged).
 - Volley (194386): off-GCD according to spell data, cooldown 1.5 s without haste scaling (0.2.8).

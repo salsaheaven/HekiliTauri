@@ -64,9 +64,7 @@ def analyse(path):
     kcs = [c[0] for c in g if c[1] == KC]
     kcsp = [b - a for a, b in zip(kcs, kcs[1:])]
     # KC cooldown 7.5 s scaled by haste; haste from the GCD (1.5 s / haste), unless the log shows faster KCs
-    kccd = 7.5 * gcd / 1.5
-    if len(kcsp) > 3:
-        kccd = min(kccd, max(3.0, sorted(kcsp)[max(0, len(kcsp) // 10)]))
+    kccd = 7.5 * gcd / 1.5  # Killer Cobra resets are handled below
 
     def active(buff, t):
         on = False
@@ -77,6 +75,8 @@ def analyse(path):
         return on
 
     dur = g[-1][0] - g[0][0]
+    # Killer Cobra talented? (header talents, 7th digit = 2) or KC faster than its cooldown right after a Cobra Shot
+    killer_cobra = "talents=" in header and header.split("talents=")[1][6:7] == "2"
     idle = Counter()
     idle_t = Counter()
     examples = []
@@ -86,6 +86,8 @@ def analyse(path):
     for i, (t, sid, focus, maxf) in enumerate(g):
         if sid == KC:
             lastkc = t
+        elif sid == COBRA and active(BW, t) and killer_cobra:
+            lastkc = t - kccd  # Killer Cobra: Cobra Shot during Bestial Wrath resets Kill Command
         if focus is not None and maxf and focus >= maxf - 5:
             cap += 1
         if i + 1 < len(g):
