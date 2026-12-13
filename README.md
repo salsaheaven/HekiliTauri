@@ -62,7 +62,8 @@ python3 tools/logs/split.py "World of Warcraft/Logs/WoWCombatLog.txt" "World of 
 | Shaman | Elemental | updated + improvements from simulation/combat logs | SimC 7.3.5 final, adjusted |
 | Shaman | Enhancement | verified, Doom Winds fix | original (final 7.3.5 list) |
 | Death Knight | Blood | **new in the fork** (0.3.5) | SimC 7.3.5 final |
-| Death Knight | Frost, Unholy | taken over from the original | original |
+| Death Knight | Frost | verified (0.3.6), Obliteration/Hungering Rune Weapon fixes | SimC 7.3.5 final |
+| Death Knight | Unholy | taken over from the original | original |
 | Demon Hunter | Havoc, Vengeance | taken over from the original | original |
 | Monk | Brewmaster, Windwalker | taken over from the original | original |
 | Paladin | Retribution, Protection | taken over from the original | original |
@@ -99,7 +100,7 @@ Quick start:
 ```bash
 git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
 bash tools/setup.sh          # installs lupa (Lua in Python)
-bash tools/regress.sh        # full regression run, expected: 59 OK, 0 FAIL
+bash tools/regress.sh        # full regression run, expected: 61 OK, 0 FAIL
 ```
 
 ## Repository layout

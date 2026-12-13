@@ -84,6 +84,11 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
 - 33 dungeon fights (ilvl 824, Dire Frenzy build, 0.3.4): 25 % idle; 2/3 of it is pooling for Kill Command at low focus, the rest mostly 0.5–1 s reaction delays before Kill Command.
 - SimC itself waits 17 % (ilvl 830) to 19 % (T21). Casting Cobra Shot whenever Kill Command would still be affordable (`focus+focus.regen*cooldown.kill_command.remains>=70`) simulates 1.6–3.5 % worse, so the SimC pooling stays.
 
+## Death Knight – Frost (checked in 0.3.6)
+- Lists = final `T21_Death_Knight_Frost.simc` (identical to `_RA`; `_BoS` differs only in talents), built with `tools/build.py`. `!cooldown.x.remains>0` (horn_of_valor line) is safe: Hekili's script converter turns `! a > b` into `not ( a > b )`, which gives the SimC result.
+- Values checked with `simc spell_query`: see CHANGELOG 0.3.6. Seal of Necrofantasia recharge stays `/1.10` (SimC uses ×0.9); the game reports the real recharge through GetSpellCharges anyway.
+- Hungering Rune Weapon (207127): +1 rune and 5 RP on cast and every 1.5 s, 20 % haste, 12 s.
+
 ## Death Knight – Blood (0.3.5) – block at the end of the class module in `Classes/DeathKnight.lua`
 - List: `tools/simc/T21_Death_Knight_Blood_tauri.simc` = SimC legion-dev T21 profile; only change: `vampiric_blood` without the trinket condition (`cooldown.trinket` unsupported), the Archimonde's Hatred Reborn `use_item` line removed.
 - Runic power: the shared rune spend hook gives 10 RP per rune (matches the spell data of Marrowrend 20, Death and Decay/Blooddrinker/Death's Caress/Rune Tap 10). Heart Strike adds 5 (15 in total), Heartbreaker 2 per target hit (210738: 20 = 2 RP); Heart Strike hits 2 targets, 5 in Death and Decay (`n_targets` in sc_death_knight.cpp).

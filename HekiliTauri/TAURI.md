@@ -10,6 +10,16 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.6 (2026-12-13) – Frost Death Knight checked against SimC
+Frost was taken over unchecked from the original Hekili. Now every list line is compared with the final SimC 7.3.5 list and every value with the SimC spell data.
+- **List:** rebuilt from the final `T21_Death_Knight_Frost.simc` (legion-dev, July 2018). The original was from January 2018 and missed one line: `sindragosas_fury` early in *standard* (Shattering Strikes builds without Gathering Storm, when 3 runes are not due within a GCD). A duplicate `use_items` in *cooldowns* is gone.
+- **Obliteration** lasted 8 s in the prediction, the spell lasts 10 s (207256). The last two seconds of Obliteration were planned without it.
+- **Hungering Rune Weapon:** rune and RP ticks every 1.5 s from the cast. The forecast used a 1 s phase, so ticks could be predicted up to 1 s late.
+- **Gathering Storm** stacks capped at 10 (was 20), **Razorice** lasts 20 s (was 15), **Temptation** stacks up to 10.
+- **Empower Rune Weapon** is off the global cooldown (47568 has no GCD).
+- Checked and correct: costs, cooldowns and charges of Obliterate, Frost Strike, Howling Blast (free with Rime), Remorseless Winter, Frostscythe, Glacial Advance, Horn of Winter, Pillar of Frost, Breath of Sindragosa (15 RP per second), Sindragosa's Fury (Consort's Cold Core −50 %), Chains of Ice (Cold Heart); all Frost talents.
+- New scenario test `scen/frost_dk.lua` (20 checks), scripttest for spec 251; regress.sh 61 OK.
+
 ### 0.3.5 (2026-12-13) – Blood Death Knight
 Reported in game: no recommendations as Blood. The original Hekili never supported Blood (only Frost and Unholy), so there were no Blood abilities and no Blood list.
 - **New: Blood** in `Classes/DeathKnight.lua` with the final SimC 7.3.5 list (`T21_Death_Knight_Blood.simc`, legion-dev), displays *Blood Primary* and *Blood AOE*.
