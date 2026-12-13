@@ -1,5 +1,5 @@
 ## Interface: 70300
-## Version: 7.3.5-tauri.0.3.7
+## Version: 7.3.5-tauri.0.3.8
 ## Title: Hekili |cFF00CCFF(Tauri)|r
 ## Author: Hekili
 ## Notes: Priority helper for many DPS and tanking specializations, based on SimulationCraft action lists.
@@ -10,6 +10,7 @@ embeds.xml
 
 TauriCheck.lua
 AutoLog.lua
+HealerCDs.lua
 
 Hekili.lua
 Utils.lua

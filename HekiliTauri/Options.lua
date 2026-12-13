@@ -512,6 +512,16 @@ function Hekili:GetDefaults()
             ['AutoLog Dungeons'] = true,
             ['AutoLog Raids'] = true,
             ['AutoLog Dummies'] = true,
+            -- HekiliTauri 0.3.8: healer cooldown hints (HealerCDs.lua)
+            ['Healer Enabled'] = true,
+            ['Healer Injured Pct'] = 85,
+            ['Healer Low Pct'] = 60,
+            ['Healer Critical Pct'] = 35,
+            ['Healer Low Count'] = 3,
+            ['Healer Low Share'] = 30,
+            ['Healer Heavy DTPS'] = 4,
+            ['Healer Out Of Combat'] = false,
+            ['Healer Scale'] = 1,
 
             Artifact = true,
             CooldownArtifact = true,
@@ -4971,6 +4981,83 @@ function Hekili:GetOptions()
                             },
                         }
                     },
+                    ['Healer'] = {
+                        type = "group",
+                        name = "Healer Cooldowns (HekiliTauri)",
+                        inline = true,
+                        order = 5,
+                        args = {
+                            ['Healer Description'] = {
+                                type = 'description',
+                                name = "Restoration Shaman and Restoration Druid: one icon that suggests the healing cooldown that helps most right now " ..
+                                    "(e.g. Healing Tide Totem or Tranquility when many players are low), with a short reason and the target. " ..
+                                    "Health includes incoming heals. Unlock Hekili to move the icon.\n",
+                                order = 0,
+                                fontSize = "medium",
+                                width = 'full'
+                            },
+                            ['Healer Enabled'] = {
+                                type = 'toggle',
+                                name = "Enabled",
+                                desc = "Show the healer cooldown icon for Restoration Shaman and Restoration Druid.",
+                                order = 1,
+                            },
+                            ['Healer Out Of Combat'] = {
+                                type = 'toggle',
+                                name = "Also Out of Combat",
+                                desc = "Also suggest cooldowns while you are out of combat (by default the icon only shows in combat).",
+                                order = 2,
+                            },
+                            ['Healer Scale'] = {
+                                type = 'range',
+                                name = "Icon Scale",
+                                min = 0.5, max = 3, step = 0.05,
+                                order = 3,
+                            },
+                            ['Healer Injured Pct'] = {
+                                type = 'range',
+                                name = "Injured below (%)",
+                                desc = "A player counts as injured below this health (including incoming heals). Used for Healing Rain, Wild Growth, Gift of the Queen.",
+                                min = 50, max = 100, step = 1,
+                                order = 4,
+                            },
+                            ['Healer Low Pct'] = {
+                                type = 'range',
+                                name = "Low below (%)",
+                                desc = "A player counts as low below this health. Enough low players trigger the big cooldowns.",
+                                min = 20, max = 90, step = 1,
+                                order = 5,
+                            },
+                            ['Healer Critical Pct'] = {
+                                type = 'range',
+                                name = "Critical below (%)",
+                                desc = "Emergency for a single player: Ironbark, Swiftmend, Spirit Link Totem.",
+                                min = 10, max = 60, step = 1,
+                                order = 6,
+                            },
+                            ['Healer Low Count'] = {
+                                type = 'range',
+                                name = "Group: low players",
+                                desc = "In a party (not a raid), this many low players mean the group is in trouble.",
+                                min = 1, max = 5, step = 1,
+                                order = 7,
+                            },
+                            ['Healer Low Share'] = {
+                                type = 'range',
+                                name = "Raid: low share (%)",
+                                desc = "In a raid, this share of the raid (in range) being low means the raid is in trouble.",
+                                min = 5, max = 100, step = 1,
+                                order = 8,
+                            },
+                            ['Healer Heavy DTPS'] = {
+                                type = 'range',
+                                name = "Heavy damage (% per second)",
+                                desc = "Damage counts as heavy when the group loses this share of its total health per second (over the last 5 seconds).",
+                                min = 1, max = 20, step = 0.5,
+                                order = 9,
+                            },
+                        }
+                    },
                     ['Counter'] = {
                         type = "group",
                         name = "Target Count",
@@ -6486,7 +6573,11 @@ function Hekili:SetOption( info, input, ... )
                 end
                 ns.UI.Notification:EnableMouse( not input )
             end
+            if ns.HealerCDs then ns.HealerCDs.ApplyLayout() end
             
+        elseif option:match( '^Healer' ) then
+            if ns.HealerCDs then ns.HealerCDs.ApplyLayout() end
+
         elseif option:match( '^AutoLog' ) then
             if ns.AutoLog then ns.AutoLog.CheckZone() end
 

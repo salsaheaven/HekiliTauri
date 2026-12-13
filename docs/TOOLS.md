@@ -21,7 +21,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 
 | Script | Purpose | Usage (from `tools/`) |
 |---|---|---|
-| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 62 OK, 0 FAIL |
+| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 63 OK, 0 FAIL |
 | `setup.sh` | dependencies, optionally original + SimC | `bash setup.sh [--orig Hekili.zip] [--simc]` |
 | `spellinfo.py` | compact SimC spell data: by ID, by name, or all talents of a class | `python3 spellinfo.py 1856`, `-n "Roll the Bones"`, `-t rogue`, `-v` for descriptions |
 | `syntaxcheck.py` | compile all Lua files with Lua 5.1 | `python3 syntaxcheck.py [<root>]` |
@@ -56,6 +56,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `scen/balance_all.lua` | Balance with the real recommendation engine | 47 PASS |
 | `scen/wl_harness.lua` + `destro/destro_mech/demo/affli.lua` | Warlock (concatenate: `cat scen/wl_harness.lua scen/demo.lua > /tmp/x.lua`) | 23 / 26 / 53 / 12 |
 | `sktest.lua` | Elemental Stormkeeper (`SPEC=262`) | 10 |
+| `healertest.lua` | healer cooldown hints, Restoration Shaman/Druid (`HealerCDs.lua`, own WoW API mocks) | 49 |
 | `dwtest.lua` | Doom Winds | 4 |
 | `elvkey.lua`, `elvkey_sham.lua`, `moonkey.lua` | ElvUI/moon keybindings | 5 / 5 / 5 |
 | `layouttest.lua` | display layout migration + Volley + AOE preview in Automatic mode | 15 |

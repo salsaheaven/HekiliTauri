@@ -10,6 +10,15 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.8 (2026-12-13) – Healer cooldown hints for Restoration Shaman and Restoration Druid
+Requested in game: "the group is losing a lot of health, should I use Tranquility now?" SimC does not simulate healers, so Hekili has no healer lists. New module `HealerCDs.lua` with its own small rule list: one icon (separate from the Hekili displays) that shows the healing cooldown that helps most right now, a short reason (German) and the target name.
+- **Input:** health of every party/raid member in range, **including incoming heals**; damage the group took in the last 5 seconds from the combat log, as a share of the group's total health per second; tank by assigned role; your own cooldowns, charges and HoTs.
+- **Restoration Shaman:** Spirit Link Totem (single players critical, rest stable) → Healing Tide Totem (group low and heavy damage, or average below 60 %) → Ascendance (heavy damage, Tide not ready) → Ancestral Guidance → Spirit Link (heavy damage, nothing else active) → Gift of the Queen / Healing Rain (many injured; no Healing Rain while moving) → Cloudburst / Healing Stream Totem → Riptide on the tank. Big cooldowns are not stacked: no Ascendance or Spirit Link while Healing Tide is active and vice versa.
+- **Restoration Druid:** Ironbark (tank or player critical) → Tranquility (group low and heavy damage, or average below 50 %; "stehen bleiben" when you move) → Incarnation: Tree of Life → Essence of G'Hanir / Flourish while Wild Growth is ticking → Wild Growth (many injured, not while moving) → Swiftmend (critical player) → Cenarion Ward / Lifebloom on the tank.
+- **Thresholds are options** (`/hekili` → General → Healer Cooldowns): injured 85 %, low 60 %, critical 35 %, party: 3 low players, raid: 30 % of the raid low, heavy damage 4 % of group health per second. The 4 % default is from a Restoration Druid log (42 dungeon fights): the group lost 4 %/s or more in about 15 % of the fight time.
+- Shown only in combat (option: also out of combat); unlock Hekili to move the icon, scale is an option. Spell IDs, cooldowns and durations from the SimC 7.3.5 spell data.
+- New test `tools/healertest.lua` (49 checks: combat log parsing, every rule, party and raid thresholds, incoming heals, GCD, missing talents, display); regress.sh 63 OK.
+
 ### 0.3.7 (2026-12-13) – Elemental: Maelstrom no longer caps at two targets; Death Knight reset fix
 From the combat log of 2026-12-13 (43 Elemental fights in Eye of Azshara, addon 0.3.4+):
 - **Stormkeeper fix confirmed:** 22 Stormkeepers, 1 charge expired (before 0.3.3: 5 in 2 fights).

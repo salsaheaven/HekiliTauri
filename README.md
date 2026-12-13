@@ -70,7 +70,7 @@ python3 tools/logs/split.py "World of Warcraft/Logs/WoWCombatLog.txt" "World of 
 | Rogue | Subtlety | taken over from the original | original |
 | Warrior | Arms, Fury, Protection | taken over from the original | original |
 
-All DPS and tank specs are supported. Hekili does not support healers at all.
+All DPS and tank specs are supported. Hekili has no healer rotations (SimC does not simulate healers); since 0.3.8, Restoration Shaman and Restoration Druid get a separate **healer cooldown icon** that suggests the right cooldown for the group's health and incoming damage (Healing Tide Totem, Spirit Link, Tranquility, Ironbark, …), see `/hekili` → General → Healer Cooldowns.
 
 "Verified" means: list compared line by line with the final SimulationCraft list, values checked against the spell database, automated tests in place. Details: [HekiliTauri/TEST-REPORT.md](HekiliTauri/TEST-REPORT.md).
 
@@ -100,7 +100,7 @@ Quick start:
 ```bash
 git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
 bash tools/setup.sh          # installs lupa (Lua in Python)
-bash tools/regress.sh        # full regression run, expected: 62 OK, 0 FAIL
+bash tools/regress.sh        # full regression run, expected: 63 OK, 0 FAIL
 ```
 
 ## Repository layout

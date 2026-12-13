@@ -103,6 +103,13 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
 - Not modelled: Rapid Decomposition RP ticks, Bone Shield charges lost to hits (read from the game on every update).
 - Scenario test `scen/blood.lua` (24 checks); the mock needs `GetRuneCooldown` (defined in the scenario file).
 
+## Healer cooldown hints (0.3.8) – `HealerCDs.lua`
+Not a Hekili list: SimC has no healer model, so the rules are a hand-written priority in `H.rules[264]` (Restoration Shaman) and `H.rules[105]` (Restoration Druid). First match wins; each rule returns the ability key, a short German reason and optionally a target unit.
+- **Group state** (`H.Snapshot`): party or raid units in range, health + `UnitGetIncomingHeals`, counts below injured/low/critical, average and lowest health, lowest tank. "Group low" = low players ≥ *Low Count* (party) or ≥ *Low Share* % (raid).
+- **Damage per second** (`H.CombatLog`): `COMBAT_LOG_EVENT_UNFILTERED` damage to group players (affiliation mine/party/raid and type player). In 7.3.5 the fields are event arguments; the suffix starts at argument 12, so the amount is suffix 1 for SWING, 4 for SPELL/RANGE/PERIODIC, 2 for ENVIRONMENTAL. Summed over 5 s and divided by the group's total maximum health.
+- **Active totems/forms** from the cooldown start (`H.CastWithin`): Healing Tide 10 s (108280), Ascendance 15 s (114052), Tree of Life 30 s (117679), Wild Growth HoTs 7 s (48438, checked as cast within 6 s). Totems leave no buff on the player, so the cooldown is the reliable signal.
+- **Heavy damage default (4 %/s):** Restoration Druid log 2026-12-13, 42 dungeon fights, 5 s windows: median 1.6 %/s, 75th percentile 3.1, 90th 5.0, 95th 6.9; at least 4 %/s in about 15 % of the time.
+
 ## Displays (0.2.8)
 - `tools/unifylayout.py <version>` sets the layout fields of all Primary/AOE defaults (except Guardian/Brewmaster) from "Balance Primary/AOE": main row x 0 / y −230, 4 icons (first 50 px); AOE x −135 / y −230, 1 icon 40 px. Logic fields stay unchanged.
 - Because `restoreDefaults` only fills `nil` fields (ARCHITECTURE §3), `Classes.lua` overwrites the fields in `ns.tauriLayoutKeys` once if `saved.Release < ns.tauriLayoutVersion` and the display has `Default = true`. Test: `tools/layouttest.lua` (12).
