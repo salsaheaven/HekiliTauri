@@ -37,4 +37,22 @@ CHK("E07 no buffs -> nothing to spend",not st.ele_sk_dump and not st.ele_if_dump
 RESET(base{talents={"totem_mastery","elemental_blast","lightning_rod"},buffs={RT,SK(2,4)}})
 CHK("E08 Lightning Rod build, SK 2 @4 s -> spend now",st.ele_sk_dump==true)
 
+
+-- HekiliTauri 0.3.7: without Swelling Maelstrom (max 100) and without T21 (Earthen Strength) nothing spent Maelstrom at
+-- exactly 2 targets (Earthquake line needed 104, Earth Shock needs 1 target) -> Maelstrom capped in dungeons.
+local MAX100={[0]=1000000,[M]=100}
+local function noburst(x) local c=base(x) c.cd=cds({[117014]={8,12},[51505]={5,8},[210714]={20,30}}) c.powmax=MAX100 return c end
+RUN("E10 max 100, 2 targets, 85 Maelstrom -> earthquake",noburst{enemies=2,pow=P(85)},"earthquake")
+RUN("E11 max 100, 2 targets, 70 Maelstrom -> no earthquake yet",noburst{enemies=2,pow=P(70)},"chain_lightning")
+-- stale artifact data (Swelling Maelstrom reported, real max 100): Earth Shock must still come at 92+
+-- (the artifact data is set before the reset, like ARTIFACT_UPDATE in the game)
+local function staleTrait() rawset(st.artifact,"swelling_maelstrom",setmetatable({rank=1},getmetatable(st.artifact.no_trait))) end
+staleTrait()
+RUN("E12 max 100, trait reported but missing, 1 target, 94 Maelstrom -> earth_shock",noburst{pow=P(94)},"earth_shock")
+RESET(base{powmax=MAX})
+CHK("E13 max 125 -> Swelling Maelstrom on",st.artifact.swelling_maelstrom.enabled==true)
+staleTrait()
+RESET(noburst{})
+CHK("E14 max 100 -> Swelling Maelstrom off",st.artifact.swelling_maelstrom.enabled==false)
+
 for _,l in ipairs(OUT) do print(l) end

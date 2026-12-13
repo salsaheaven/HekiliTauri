@@ -1763,10 +1763,6 @@ if (select(2, UnitClass('player')) == 'DEATHKNIGHT') then
             return x
         end )
 
-        addHook( 'reset_precast', function ()
-            if state.spec.blood then state.runic_power.regen = 0 end
-        end )
-
         local function bloodHits()
             -- Heart Strike hits 2 targets, 5 while standing in Death and Decay (sc_death_knight.cpp n_targets).
             return min( state.active_enemies, state.buff.death_and_decay.up and 5 or 2 )

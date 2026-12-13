@@ -28,6 +28,9 @@ n=$(comm -13 <(sort baseline_issues_original.txt) <(sort /tmp/hekilitauri_issues
 comm -13 <(sort baseline_issues_original.txt) <(sort /tmp/hekilitauri_issues.txt)
 expect "$n" "0" "New list findings"
 
+step "5a. Class hooks registered twice (addHook replaces the earlier one)"
+expect "$(python3 hookcheck.py | wc -l)" "0" "hookcheck"
+
 step "5. Variables that are only set in precombat"
 expect "$(python3 varcheck.py "$(python3 -c 'import os;print(os.path.abspath("../HekiliTauri"))')/" | wc -l)" "0" "varcheck"
 
@@ -52,7 +55,7 @@ for x in "destro 23" "destro_mech 26" "demo 53" "affli 12"; do
   expect "$(python3 loadtest.py WARLOCK /tmp/hekilitauri_wl.lua 2>&1 | grep -c ^PASS)" "$2" "Warlock $1"
 done
 
-for x in "ROGUE assa 21" "ROGUE outlaw 24" "PRIEST shadow 21" "MAGE mage 40" "HUNTER bm 10" "SHAMAN ele 9" "DEATHKNIGHT blood 24" "DEATHKNIGHT frost_dk 20"; do
+for x in "ROGUE assa 21" "ROGUE outlaw 24" "PRIEST shadow 21" "MAGE mage 40" "HUNTER bm 10" "SHAMAN ele 14" "DEATHKNIGHT blood 24" "DEATHKNIGHT frost_dk 22"; do
   set -- $x; cat scen/gen_harness.lua scen/$2.lua > /tmp/hekilitauri_gen.lua
   expect "$(python3 loadtest.py $1 /tmp/hekilitauri_gen.lua 2>&1 | grep -c ^PASS)" "$3" "$2 scenarios"
 done

@@ -21,7 +21,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 
 | Script | Purpose | Usage (from `tools/`) |
 |---|---|---|
-| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 61 OK, 0 FAIL |
+| `regress.sh` | **Full regression run** – after every change | `bash regress.sh` → 62 OK, 0 FAIL |
 | `setup.sh` | dependencies, optionally original + SimC | `bash setup.sh [--orig Hekili.zip] [--simc]` |
 | `spellinfo.py` | compact SimC spell data: by ID, by name, or all talents of a class | `python3 spellinfo.py 1856`, `-n "Roll the Bones"`, `-t rogue`, `-v` for descriptions |
 | `syntaxcheck.py` | compile all Lua files with Lua 5.1 | `python3 syntaxcheck.py [<root>]` |
@@ -30,6 +30,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `decode.py` / `show.py` | decode default lists/displays → JSON / readable | `python3 decode.py ../HekiliTauri/Classes/Druid.lua "Balance" \| python3 show.py` |
 | `listcheck.py` | full check of all lists/displays against exported runtime keys (abilities, auras, talents, traits, variables, list references) | `python3 listcheck.py ../HekiliTauri/ /tmp out.txt` |
 | `baseline_issues_original.txt` | findings of the unmodified original – only deviations from it count | |
+| `hookcheck.py` | class hooks registered twice (`addHook` replaces the earlier hook) | `python3 hookcheck.py` → no output |
 | `varcheck.py` | variables that are only set in precombat | `python3 varcheck.py ../HekiliTauri/` |
 | `refcheck.py`, `tokcheck.py`, `check.py` | quick reference/token/compile checks | |
 | `apldiff.py` | compare the lists of two files | `python3 apldiff.py old.lua new.lua "<filter>"` |
@@ -58,7 +59,7 @@ Limits: auras/talents are empty by default, `UnitPower` is 0; all `SPELL_POWER_*
 | `dwtest.lua` | Doom Winds | 4 |
 | `elvkey.lua`, `elvkey_sham.lua`, `moonkey.lua` | ElvUI/moon keybindings | 5 / 5 / 5 |
 | `layouttest.lua` | display layout migration + Volley + AOE preview in Automatic mode | 15 |
-| `scen/gen_harness.lua` + `assa/outlaw/shadow/mage.lua` | generic scenario harness (any class: power types, buffs, debuffs, cooldowns, charges, combat log) + Assassination, Outlaw, Shadow, Mage, Beast Mastery, Elemental, Blood, Frost DK | 21 / 24 / 21 / 40 / 10 / 9 / 24 / 20 |
+| `scen/gen_harness.lua` + `assa/outlaw/shadow/mage.lua` | generic scenario harness (any class: power types, buffs, debuffs, cooldowns, charges, combat log) + Assassination, Outlaw, Shadow, Mage, Beast Mastery, Elemental, Blood, Frost DK | 21 / 24 / 21 / 40 / 10 / 14 / 24 / 22 |
 | `scripttest.lua` | evaluate every condition of a spec in the mock (`SPEC=<id>`) | 0 compile, 0 runtime errors |
 
 ## SimulationCraft

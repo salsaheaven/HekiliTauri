@@ -100,7 +100,7 @@ Quick start:
 ```bash
 git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
 bash tools/setup.sh          # installs lupa (Lua in Python)
-bash tools/regress.sh        # full regression run, expected: 61 OK, 0 FAIL
+bash tools/regress.sh        # full regression run, expected: 62 OK, 0 FAIL
 ```
 
 ## Repository layout

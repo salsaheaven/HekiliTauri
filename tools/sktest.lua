@@ -22,7 +22,7 @@ local R={}
 local function chk(l,c,i) R[#R+1]=(c and "PASS " or "FAIL ")..l..(i~=nil and (" ["..tostring(i).."]") or "") end
 local li,lst
 for i,list in ipairs(Hekili.DB.profile.actionLists) do if list.Name=="SimC Elemental: single if" then li,lst=i,list end end
-chk("Liste gefunden, Version 20261210.1",lst and lst.Release==20261210.1,lst and lst.Release)
+chk("Liste gefunden, Version 20261213.3",lst and lst.Release==20261213.3,lst and lst.Release)
 chk("Aktion 2 = Blitzschlag (ele_sk_dump), Aktion 3 = Frostschock (ele_if_dump)",lst.Actions[2].Ability=="lightning_bolt" and lst.Actions[2].Script=="ele_sk_dump" and lst.Actions[3].Ability=="frost_shock" and lst.Actions[3].Script=="ele_if_dump")
 local sc=S[li..":2"]; chk("Skript kompiliert",sc and not sc.Error and sc.Conditions,sc and sc.Error)
 local realbuff=st.buff

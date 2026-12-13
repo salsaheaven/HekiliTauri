@@ -70,6 +70,11 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
 
 - Log check 2026-12-11 (Icefury build, log of 2026-11-27 = version 0.2.5, before the 0.3.3 fix): dummy 3 min + Cenarius heroic: 5 Stormkeeper charges and 12 Icefury stacks expired, almost always when both buffs overlapped – the case 0.3.3 plans for. Flame Shock uptime 92–100 %, Lava Surge fine. Note: Tauri logs no `SPELL_AURA_REMOVED_DOSE`, stacks have to be counted from the casts.
 
+### Elemental Maelstrom at 2 targets (0.3.7, log 2026-12-13)
+- Without Swelling Maelstrom and T21 2pc nothing spent Maelstrom at exactly 2 targets. Added `|!artifact.swelling_maelstrom.enabled&maelstrom>=79` to the 2-target Earthquake line of single if/lr/asc. SimC 2 targets (no trait, no T21, 4000 it.): base 804k, 72: 1,044k, **79: 1,043k**, 86: 1,039k, 92: 1,030k. With T21 or with the trait: no difference (within ±3k).
+- `artifact.swelling_maelstrom` is set from `UnitPowerMax(maelstrom) > 100` in the Shaman reset hook.
+- Icefury charges still expire when a fight turns into AOE (the AOE list has no Frost Shock); not changed without a simulation that covers target switches.
+
 ## Hunter
 - The lists are the final 7.3.5 lists of the original author (verified, unchanged).
 - Volley (194386): off-GCD according to spell data, cooldown 1.5 s without haste scaling (0.2.8).

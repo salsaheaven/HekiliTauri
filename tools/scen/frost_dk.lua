@@ -63,4 +63,12 @@ local r0=st.runic_power.current
 st.advance(2.6)
 CHK("Hungering Rune Weapon: 2 RP ticks in 2.6 s after a cast 1 s ago",math.abs(st.runic_power.current-r0-10)<0.01,st.runic_power.current-r0)
 
+-- the class reset hook must survive (0.3.5 overwrote it by accident): RP has no passive regen, pets are tracked
+RESET(base{regen=10})
+CHK("reset hook: runic_power.regen = 0",st.runic_power.regen==0,st.runic_power.regen)
+SETSPEC("unholy",252,"Unholy Primary")
+RESET(base{pet=true})
+CHK("reset hook: ghoul tracked for Unholy",st.pet.ghoul.up==true,tostring(st.pet.ghoul.up))
+SETSPEC("frost",251,"Frost Primary")
+
 for _,l in ipairs(OUT) do print(l) end

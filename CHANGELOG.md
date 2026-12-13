@@ -2,6 +2,15 @@
 
 All versions of HekiliTauri. Every version is its own commit in the Git history (titled "HekiliTauri <version>"); `git diff` between two of them shows the exact changes.
 
+### 0.3.7 (2026-12-13) – Elemental: Maelstrom no longer caps at two targets; Death Knight reset fix
+From the combat log of 2026-12-13 (43 Elemental fights in Eye of Azshara, addon 0.3.4+):
+- **Stormkeeper fix confirmed:** 22 Stormkeepers, 1 charge expired (before 0.3.3: 5 in 2 fights).
+- **Maelstrom capped at two targets.** Without the Swelling Maelstrom trait (max 100 Maelstrom) and without the T21 2-piece (Earthen Strength), the single-target lists had nothing that spends Maelstrom at exactly 2 targets: Earth Shock needs 1 target, the 2-target Earthquake line needs 104 Maelstrom. In the log about 20 % of the casts ended at 97+ Maelstrom and Earth Shock was mostly cast at 100. New: the 2-target Earthquake line also fires at 79 Maelstrom without Swelling Maelstrom (104 − 25, the same offset SimC uses for every other threshold of this trait). SimC, 2 targets, no Swelling Maelstrom, no T21: **+29.7 % DPS** (804k → 1,043k, error ±2k); with T21 or with the trait nothing changes.
+- **Swelling Maelstrom from the real maximum:** the lists switch their thresholds on this trait (117/111 with it, 92/86 without). It is now taken from the actual maximum Maelstrom instead of the artifact data, so a wrong artifact reading can no longer hold Earth Shock back.
+- Icefury: 14 Frost Shock charges expired in 4 fights, all in fights that turned into AOE with movement (Ghost Wolf, Hex, interrupts); the AOE list has no Frost Shock. Left as SimC has it.
+- **Death Knight (0.3.5/0.3.6 regression):** the Blood block replaced the Death Knight reset hook instead of extending it (`addHook` replaces). Frost and Unholy lost pet tracking (ghoul, Val'kyr, Army) and the runic power regen reset. Fixed; new check `tools/hookcheck.py` in regress.sh finds hooks that a class registers twice.
+- Tests: `scen/ele.lua` +5 checks (14), `scen/frost_dk.lua` +2 (22), hookcheck; regress.sh 62 OK.
+
 ### 0.3.6 (2026-12-13) – Frost Death Knight checked against SimC
 Frost was taken over unchecked from the original Hekili. Now every list line is compared with the final SimC 7.3.5 list and every value with the SimC spell data.
 - **List:** rebuilt from the final `T21_Death_Knight_Frost.simc` (legion-dev, July 2018). The original was from January 2018 and missed one line: `sindragosas_fury` early in *standard* (Shattering Strikes builds without Gathering Storm, when 3 runes are not due within a GCD). A duplicate `use_items` in *cooldowns* is gone.
