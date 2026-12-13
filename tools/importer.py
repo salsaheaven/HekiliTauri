@@ -29,7 +29,10 @@ function GetItemInfo() return nil end
 function formatKey(s) return s and s:lower():gsub("[^a-z0-9_ ]",""):gsub(" ","_") or "" end
 ''')
 opt=open(H+"Options.lua",encoding='utf-8',errors='replace').read().split("\n")
-chunk="local class=class local ns=ns local format=string.format\n"+"\n".join(opt[7343:8264])
+# the SimC importer block of Options.lua: from "local ignore_actions = {" to the line before "local warnOnce = false"
+_a=next(i for i,l in enumerate(opt) if l.startswith("local ignore_actions = {"))
+_b=next(i for i,l in enumerate(opt) if i>_a and l.startswith("local warnOnce = false"))
+chunk="local class=class local ns=ns local format=string.format\n"+"\n".join(opt[_a:_b])
 lua.execute(chunk)
 simc=open(sys.argv[2]).read()
 aliases=json.loads(sys.argv[4]) if len(sys.argv)>4 else {}

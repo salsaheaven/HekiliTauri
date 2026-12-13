@@ -61,6 +61,7 @@ python3 tools/logs/split.py "World of Warcraft/Logs/WoWCombatLog.txt" "World of 
 | Rogue | Assassination, Outlaw | **new in the fork** | SimC 7.3.5 final |
 | Shaman | Elemental | updated + improvements from simulation/combat logs | SimC 7.3.5 final, adjusted |
 | Shaman | Enhancement | verified, Doom Winds fix | original (final 7.3.5 list) |
+| Death Knight | Blood | **new in the fork** (0.3.5) | SimC 7.3.5 final |
 | Death Knight | Frost, Unholy | taken over from the original | original |
 | Demon Hunter | Havoc, Vengeance | taken over from the original | original |
 | Monk | Brewmaster, Windwalker | taken over from the original | original |
@@ -68,7 +69,7 @@ python3 tools/logs/split.py "World of Warcraft/Logs/WoWCombatLog.txt" "World of 
 | Rogue | Subtlety | taken over from the original | original |
 | Warrior | Arms, Fury, Protection | taken over from the original | original |
 
-**Still missing:** Death Knight Blood (tank). Hekili does not support healers at all.
+All DPS and tank specs are supported. Hekili does not support healers at all.
 
 "Verified" means: list compared line by line with the final SimulationCraft list, values checked against the spell database, automated tests in place. Details: [HekiliTauri/TEST-REPORT.md](HekiliTauri/TEST-REPORT.md).
 
@@ -98,7 +99,7 @@ Quick start:
 ```bash
 git clone https://github.com/salsaheaven/HekiliTauri.git && cd HekiliTauri
 bash tools/setup.sh          # installs lupa (Lua in Python)
-bash tools/regress.sh        # full regression run, expected: 57 OK, 0 FAIL
+bash tools/regress.sh        # full regression run, expected: 59 OK, 0 FAIL
 ```
 
 ## Repository layout

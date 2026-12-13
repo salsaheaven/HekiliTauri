@@ -367,6 +367,10 @@ if (select(2, UnitClass('player')) == 'DEATHKNIGHT') then
                 end
 
             elseif resource == 'runic_power' then
+                -- HekiliTauri 0.3.5: Red Thirst (205723): 1 s off Vampiric Blood per 6 RP spent (sc_death_knight.cpp).
+                if state.spec.blood and state.talent.red_thirst.enabled and amount > 0 then
+                    state.setCooldown( 'vampiric_blood', math.max( 0, state.cooldown.vampiric_blood.remains - amount / 6 ) )
+                end
                 if state.set_bonus.tier20_2pc == 1 and state.buff.pillar_of_frost.up then
                     virtual_rp_spent_since_pof = virtual_rp_spent_since_pof + amount
 
@@ -1133,6 +1137,10 @@ if (select(2, UnitClass('player')) == 'DEATHKNIGHT') then
 
         addHandler( "death_strike", function ()
             removeBuff( "dark_succor" )
+            if spec.blood then
+                applyBuff( "blood_shield", 10 )
+                removeBuff( "haemostasis" )
+            end
             if spec.unholy and equipped.death_march then
                 local a = talent.defile.enabled and "defile" or "death_and_decay"
                 setCooldown( a, cooldown[ a ].remains - 2 )
@@ -1683,6 +1691,336 @@ if (select(2, UnitClass('player')) == 'DEATHKNIGHT') then
             applyBuff( "wraith_walk", 3 )
         end )
 
+
+        -- HekiliTauri 0.3.5: Blood (tank). Values from the SimC 7.3.5 spell data (legion-dev) and sc_death_knight.cpp.
+
+        -- Talents: Blood
+        addTalent( "bloodworms", 195679 )
+        addTalent( "heartbreaker", 221536 )
+        addTalent( "blooddrinker", 206931 )
+        addTalent( "rapid_decomposition", 194662 )
+        addTalent( "heart_of_ice", 246426 )
+        addTalent( "spectral_deflection", 211078 )
+        addTalent( "ossuary", 219786 )
+        addTalent( "blood_tap", 221699 )
+        addTalent( "antimagic_barrier", 205727 )
+        addTalent( "mark_of_blood", 206940 )
+        addTalent( "red_thirst", 205723 )
+        addTalent( "tombstone", 219809 )
+        addTalent( "tightening_grasp", 206970 )
+        addTalent( "tremble_before_me", 206960 )
+        addTalent( "march_of_the_damned", 219779 )
+        addTalent( "will_of_the_necropolis", 206967 )
+        addTalent( "rune_tap", 194679 )
+        addTalent( "foul_bulwark", 206974 )
+        addTalent( "bonestorm", 194844 )
+        addTalent( "blood_mirror", 206977 )
+        addTalent( "purgatory", 114556 )
+
+        -- Traits (Blood, Maw of the Damned)
+        addTrait( "consumption", 205223 )
+        addTrait( "dance_of_darkness", 192514 )
+        addTrait( "mouth_of_hell", 192570 )
+        addTrait( "rattling_bones", 192557 )
+        addTrait( "unending_thirst", 192567 )
+
+        addGearSet( "maw_of_the_damned", 128402 )
+        setArtifact( "maw_of_the_damned" )
+        addGearSet( "skullflowers_haemostasis", 144281 )
+        addGearSet( "archimondes_hatred_reborn", 144249 )
+
+        -- Auras: Blood
+        addAura( "bone_shield", 195181, "duration", 30, "max_stack", 10 )
+        addAura( "blood_shield", 77535, "duration", 10 )
+        addAura( "blood_plague", 55078, "duration", 24, "tick_time", 3 )
+        addAura( "crimson_scourge", 81141, "duration", 15 )
+        addAura( "dancing_rune_weapon", 81256, "duration", 8 )
+        addAura( "vampiric_blood", 55233, "duration", 10 )
+        addAura( "tombstone", 219809, "duration", 8 )
+        addAura( "blooddrinker", 206931, "duration", 3 )
+        addAura( "haemostasis", 235559, "duration", 3600, "max_stack", 5 )
+        addAura( "rune_tap", 194679, "duration", 3 )
+        addAura( "mark_of_blood", 206940, "duration", 25 )
+        addAura( "blood_mirror", 206977, "duration", 10 )
+        addAura( "gravewarden", 242010, "duration", 10 )
+        addAura( "rune_master", 253381, "duration", 10 )
+        addAura( "gorefiends_grasp", 108199, "duration", 10 )
+
+        -- Blood: Death and Decay has a 15 s cooldown (Blood Death Knight 137008 #5: -50%), Crimson Scourge makes it free.
+        modifyAbility( "death_and_decay", "cooldown", function( x ) return spec.blood and ( x * 0.5 ) or x end )
+        modifyAbility( "death_and_decay", "spend", function( x ) return buff.crimson_scourge.up and 0 or x end )
+
+        -- Ossuary: Death Strike costs 5 less with at least 5 Bone Shield charges; T20 4pc: Gravewarden -5.
+        modifyAbility( "death_strike", "spend", function( x )
+            if spec.blood then
+                if talent.ossuary.enabled and buff.bone_shield.stack >= 5 then x = x - 5 end
+                if set_bonus.tier20_4pc == 1 and buff.gravewarden.up then x = x - 5 end
+            end
+            return x
+        end )
+
+        addHook( 'reset_precast', function ()
+            if state.spec.blood then state.runic_power.regen = 0 end
+        end )
+
+        local function bloodHits()
+            -- Heart Strike hits 2 targets, 5 while standing in Death and Decay (sc_death_knight.cpp n_targets).
+            return min( state.active_enemies, state.buff.death_and_decay.up and 5 or 2 )
+        end
+
+        -- Marrowrend
+        addAbility( "marrowrend", {
+            id = 195182,
+            spend = 2,
+            min_cost = 2,
+            spend_type = "runes",
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 0,
+            known = function () return spec.blood end,
+        } )
+
+        addHandler( "marrowrend", function ()
+            local amount = 3
+            if buff.dancing_rune_weapon.up then
+                amount = artifact.mouth_of_hell.enabled and 10 or 9
+            end
+            addStack( "bone_shield", 30, amount )
+        end )
+
+        -- Heart Strike
+        addAbility( "heart_strike", {
+            id = 206930,
+            spend = 1,
+            min_cost = 1,
+            spend_type = "runes",
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 0,
+            known = function () return spec.blood end,
+        } )
+
+        addHandler( "heart_strike", function ()
+            -- 15 RP in total: 10 from the rune (spend hook) + 5; Heartbreaker 210738: +2 RP per target hit.
+            gain( 5, "runic_power" )
+            if talent.heartbreaker.enabled then gain( 2 * bloodHits(), "runic_power" ) end
+        end )
+
+        -- Blood Boil
+        addAbility( "blood_boil", {
+            id = 50842,
+            spend = 0,
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 7.5,
+            charges = 2,
+            recharge = 7.5,
+            known = function () return spec.blood end,
+        } )
+
+        modifyAbility( "blood_boil", "cooldown", function( x ) return x * haste end )
+        modifyAbility( "blood_boil", "recharge", function( x ) return x * haste end )
+
+        addHandler( "blood_boil", function ()
+            applyDebuff( "target", "blood_plague", 24 )
+            if equipped.skullflowers_haemostasis then
+                addStack( "haemostasis", 3600, min( 5, active_enemies ) )
+            end
+            if set_bonus.tier20_2pc == 1 then applyBuff( "gravewarden", 10 ) end
+        end )
+
+        -- Death's Caress
+        addAbility( "deaths_caress", {
+            id = 195292,
+            spend = 1,
+            min_cost = 1,
+            spend_type = "runes",
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 0,
+            max_range = 30,
+            known = function () return spec.blood end,
+        } )
+
+        addHandler( "deaths_caress", function ()
+            applyDebuff( "target", "blood_plague", 24 )
+        end )
+
+        -- Dancing Rune Weapon
+        addAbility( "dancing_rune_weapon", {
+            id = 49028,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 180,
+            toggle = "cooldowns",
+            known = function () return spec.blood end,
+        } )
+
+        addHandler( "dancing_rune_weapon", function ()
+            applyBuff( "dancing_rune_weapon", 8 + ( artifact.dance_of_darkness.enabled and 4 or 0 ) )
+            if set_bonus.tier21_4pc == 1 then applyBuff( "rune_master", 10 ) end
+        end )
+
+        -- Vampiric Blood
+        addAbility( "vampiric_blood", {
+            id = 55233,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 90,
+            toggle = "cooldowns",
+            known = function () return spec.blood end,
+        } )
+
+        addHandler( "vampiric_blood", function ()
+            applyBuff( "vampiric_blood", 10 )
+        end )
+
+        -- Tombstone
+        addAbility( "tombstone", {
+            id = 219809,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 60,
+            talent = "tombstone",
+            usable = function () return buff.bone_shield.up end,
+        } )
+
+        addHandler( "tombstone", function ()
+            local n = min( 5, buff.bone_shield.stack )
+            gain( 6 * n, "runic_power" )
+            applyBuff( "tombstone", 8 )
+            if n >= buff.bone_shield.stack then removeBuff( "bone_shield" )
+            else applyBuff( "bone_shield", buff.bone_shield.remains, buff.bone_shield.stack - n ) end
+            if set_bonus.tier21_2pc == 1 then setCooldown( "dancing_rune_weapon", max( 0, cooldown.dancing_rune_weapon.remains - 3 * n ) ) end
+        end )
+
+        -- Blooddrinker
+        addAbility( "blooddrinker", {
+            id = 206931,
+            spend = 1,
+            min_cost = 1,
+            spend_type = "runes",
+            cast = 3,
+            channeled = true,
+            gcdType = "spell",
+            cooldown = 30,
+            max_range = 30,
+            talent = "blooddrinker",
+        } )
+
+        modifyAbility( "blooddrinker", "cast", function( x ) return x * haste end )
+
+        addHandler( "blooddrinker", function ()
+            applyDebuff( "target", "blooddrinker", 3 * haste )
+        end )
+
+        -- Consumption (artifact)
+        addAbility( "consumption", {
+            id = 205223,
+            spend = 0,
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 45,
+            known = function () return spec.blood and equipped.maw_of_the_damned end,
+            toggle = "artifact",
+        } )
+
+        -- Bonestorm: 10 to 100 RP, 1 s per 10 RP.
+        addAbility( "bonestorm", {
+            id = 194844,
+            spend = 10,
+            min_cost = 10,
+            spend_type = "runic_power",
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 60,
+            talent = "bonestorm",
+        } )
+
+        modifyAbility( "bonestorm", "spend", function( x ) return max( x, min( 100, runic_power.current ) ) end )
+
+        -- Blood Tap: 1 rune, 2 charges (60 s).
+        addAbility( "blood_tap", {
+            id = 221699,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 60,
+            charges = 2,
+            recharge = 60,
+            talent = "blood_tap",
+        } )
+
+        addHandler( "blood_tap", function ()
+            gain( 1, "runes" )
+        end )
+
+        -- Rune Tap
+        addAbility( "rune_tap", {
+            id = 194679,
+            spend = 1,
+            min_cost = 1,
+            spend_type = "runes",
+            cast = 0,
+            gcdType = "off",
+            cooldown = 25,
+            charges = 2,
+            recharge = 25,
+            talent = "rune_tap",
+        } )
+
+        addHandler( "rune_tap", function ()
+            applyBuff( "rune_tap", 3 )
+        end )
+
+        -- Mark of Blood
+        addAbility( "mark_of_blood", {
+            id = 206940,
+            spend = 30,
+            min_cost = 30,
+            spend_type = "runic_power",
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 0,
+            max_range = 15,
+            talent = "mark_of_blood",
+        } )
+
+        addHandler( "mark_of_blood", function ()
+            applyDebuff( "target", "mark_of_blood", 25 )
+        end )
+
+        -- Blood Mirror
+        addAbility( "blood_mirror", {
+            id = 206977,
+            spend = 0,
+            cast = 0,
+            gcdType = "off",
+            cooldown = 120,
+            talent = "blood_mirror",
+            toggle = "cooldowns",
+        } )
+
+        addHandler( "blood_mirror", function ()
+            applyDebuff( "target", "blood_mirror", 10 )
+        end )
+
+        -- Gorefiend's Grasp
+        addAbility( "gorefiends_grasp", {
+            id = 108199,
+            spend = 0,
+            cast = 0,
+            gcdType = "spell",
+            cooldown = 120,
+            max_range = 30,
+            known = function () return spec.blood end,
+            toggle = "cooldowns",
+        } )
+
+
     end
 
 
@@ -1725,7 +2063,17 @@ if (select(2, UnitClass('player')) == 'DEATHKNIGHT') then
 
     storeDefault( [[Unholy Primary]], 'displays', 20261205.1, [[dOJTgaGFQOdQGfsvEOuyIuv0fvuBKK6Juv1irjCse8suIMjvvUjuQ2jf)uvmuuSusspfmvv1vjj2kvf68eATkuLJjLgMQ00uOs7vmDLgmv4WswmjEmsnzuQldzZe8zOy0q1Pj66i61kuUfukTlfQy3O63QmCKSmfYZGsXZj11OQ02uOQ2oc9DQ04HswhvfSEPOLtPJJs62kYSLQtB(byJekY(oW4xaqo1WPdv44xx0hC6GnsOi7BGQtHxa(5YqCoM2akDzZM(3p3HEpkbeFee0O9xwmOvhZBaSEee0O9xwmOvhZBaBXXGAGJOhlEb4KteOpUoMXnaRKiseB1hFbztumTJcuK2sfUCdq1lrKnq1PWRg3KsTmezIPnawpccA0sGZwsx7z1X8gq8rqqJwcC2s6ApRoM3aA8ZTrrTYJRJsGQtHxnUjLAziohtBanfQ3v3lnEJRF28dOetBamX0gWgtBGkM2SbyLerIytGZwsx7z1XlaqHOLvx2Sw5XJzKVJcOXpxWvU04dZXlWwwmOLH4CucWkjIen0Ly4ti(gGoaDrTYJR(4liBIIPDuGQtHxdD3suZqKjM2aMAcfqfo(1fD6GXkNkRya2snvVe)IuOava6IALhx9Xxyf7OapQ89JGzoaRKiseBc0hhKnrX47BGXug404NnW)Hrvc(ZIFanfQ3v3lnEucuDk86xwmOLH4CmTbKC2s6Ap7aNg)SbuLG)S4hysYhMJbBci(iiOr7aPTI5nWykQp(cYMOyAhfymf1hFHvSJc8OY3pcM5auw5uzfvF8fKnrX0okWwwmOv9X3amFNoGIRD6Wuw75gGvsejInl90XlGg)CjWzlPR9S64fyllg0oWPXpBaVN))b7QsWFw8dG1JGGgTS0thtBGPcl4htBan(5YqKjEb04NllrIksoBjhJoEbOlQvE8HUedpqJzZFw1ay9iiOr7aPTI5na9nPuldX5OeqJFUdK7fVaeLAPISlxXVifkGsGQtHxdD3suZqCoM2aJPO(4BaMVthqX1oDykR9CdOLtuD0WZCmJcOXp3bsBrGlCrjqrARVifkGcPGqan(5c)4fWwCmOVifkqPi7YvmWmVu6i2XlGK(4J3DtX06Ban(5YqCoEbeJbBhHnVb2YIbTQp(cYMOyAhfO6u4fGFUmezIPnaRKs6X8rPgwXokqfOiT1aNg)Sb8E()hS73S6FGI0wafQ3j4ZyEdqFtk1YqKjkb04N7WC8cWkjIe5tPfrVYJhqvc(ZIFa6IALhx9X3amFNoGIRD6Wuw75gO6ULOMH4C8cqzLtLvKa9Xbztum((gyllg0Q(4lSIDuGhv((rWmhyllg0YqKjkb8jsOi7B8cmvynmhZBGQtHx)YIbTmezIPnG4JGGgTS0thd22gqPlB20)(5gLayfZBaHJVby(oDafx70HPS2ZnaDrTYJpWPXpBaVN))b7b04Nl4kxA8bY9IxGI0wyxYrXlq1DlrndrM4fqJFU)YIbT64fyQWAGCVyEdqzr03KsTdm(faKtnC6qfo(1f9bNoOSi6BsP2awupqJzZFw1aSsIirSBuuR8464fysYHFmVbksBrGlCFrkuafsbHas6JdufTKJjgFdG1JGGgTnkQvECDmVbeFee0OTrrTYJRJ5nGQOoQ0Oyg9oA8Bh96740gysYhi3lM3Sja]] )
 
+    storeDefault( [[Blood Primary]], 'displays', 20261213.1, [[dOZSgaGFkLdkLwijEOu0ejPQlQiBKK8rfKrcvQtcv9sKeZuk0nrsANu8tf1qrXsjP8uWuHYvHkzRkOYZuqzTQIs)wPHJW6iPI9kMUkdMs1HLSyu1JrQjRQ6Yq2mQ8zvLrJsNMORJOxlfClvr1Uuff7MWWuLogv1YufwovMgjv6AQISnfu12rIVtvgpuX5PK1RapNuhhj1TvOzlvh)GfqZUEGN8OzBNIsan76XqHjkbgLI2PygwaRzoon6Wk3h60X8gaNzoon6Wk3h60X8g4k3h6Af0SRlGYmg2mvvd)q4glGMa17Q6LMn8bksxrvPafLanW3kOzxxaSzg1WpeUXcOzxVwYBJsGrPaWI5na1Ks6ggoPgoRokqf4hXvK9RLPXaGCSPn7k9D)vhB2)rCfz)cCL7dDmuMcFaP4xsx36Af0SRlGA4hc3ybWzMJtJo8IFjDDRthZBGjrX3r)rjG1mhNgDTKUkM3a4mZXPrxlPRI5nqr6Qwbn76cOmJHnt1gNuHfGAsej6Nkk6OeO6ELLMHctucWTIladMn7qj02SBkNB9c0aVQvCWz1rbMXfwJ4ntb0SRhw5(qNokbglCANI5naoZCCA01Sio5k0X8g4xQj6LfMfbkqfO6eSfWUEmuMIXpa1Kis0pE6vaYbOyE6nWOu0sEBmVbQobB1Ch5RJHYum(bud1rLgfZJ3hdV)d)H9m(bOlItUcvR4a5aum(pcqnjIe12LFIrK4cqhGVlhmyO(6127HpG1mhNgDnlItUcDmVbUY9HovR4a5aum(pcCL7dDQwXfGbZMDOeAB2nLZTEbksxHxWTyweOa8KCCbOMerI(BweNCf6OeWAMJtJo8IFjDDRthZBGI0v4siVae9Yc5cq4q07iFDTmngaKJnTzxPV7V6yZoHdrVJ81fGAsej6x1koqoafJ)JaA21d8KhnBl5Trjq1jyR2UxzPzOmfJFa6I4KROvqZUUakZyyZunGPgrbu67(BZoJtowoRax5(qNQvCWz1rbMXfwJ4ntbiCYXYzPAfhihGIX)rGXchalg)aAcuVRQxA2MBFDblWxm(bCX4hOIXpaFm(5c4q9anNmytQfO6eSfw5(qhdfMy8dynZXPrhvu0X8C)aQhXvK9lkb0SRxlPRWl42Whqlhj6O25PyEeOiDfqG6D8QpM3avNGTA7ELLMHctm(bAGx1koqoafJ)JautIir)4f)s66wNokbCL4d1Kfr3qucOzxpgktrjaoZCCA0rffDm(bUY9HogkmHpaDrCYvOAfxagmB2HsOTz3uo36fySWPL82yEdOzxp8IFjDDRthLaA21RDkkbO3r(6yOWe(acYr80RqhJ6gO6eSfWUEmuyIXpaDrCYvOAfhCwDuGzCH1iEZuGQtWwn3r(6yOWeJFaCI5nGvmp)XWEdqrQL8YU8SWSiqb4dOzxVMfXjxHo8b47YbdgQVEHpGReFimlcuGIx2LNvan76byrja1KisK6Loe9jxra1WpeUXcuDc2cRCFOJHYum(biCYXYzHNEfGCakMNEdOzxpQGS4LIFP4thLa0fXjxrBx(jc0CYGnPwaj9kE2DhJX)PanWRAfxagmB2HsOTz3uo36fO6ELLMHYuucuKUcZIafGNKJla9oYxhdLPWhqsVcGOOLIVyEkaqGOLvxoOo5kI5XtV5sa]] )
+
     storeDefault( [[Unholy AOE]], 'displays', 20261205.1, [[dOtTgaGFkPdkflurEOuQjsjYfvOnsu9rQugjkHtIGxIs0mvqUjrHDsXpvudLGLsj8uWuvvxLO0wHsjNNiRfkfDmk1WuLEoP2Ry6knyQKdlzXi1JrXKrPUmKntOpdfJgQonjxhjVMkv3IOODbLc7gv)wLHJOLPapJsutdkvUMcQTbLsTDe67uX4HswhuQA9sjlNQookPBRkMTuDSZpaBKyr13gHHcaQN2wDjlh)6syVvxSrIfvFdq6vpLxIaZXbvlumy3Ba6UQvl36NttVh6asZIIA0(lpg0QJ5nawZIIA0(lpg0QJ5nGV4yqTXrmUNPaCQhcmhxhJDawPqui2Yp(cQwOySheOO8LSC1gGSxsiFGQtIxTVh6AfikeJDaSIrM2wE4avNeV(LhdAfikeJDan(50Uix1X1Hoq1jXR23dDTcehJXoGMe17Y7LgV91pF(b8Xyhatm2bOJXoqfJD2aSsHOqSjWzRyQ986mfqXCCGSyuCmXmCan(5aoQLbVzm0b2YJbTcehdDawPquOMUcd)bX3ambykYvDC5hFbvlum2dcuDs8QP7usAbIcXyhWupOaYYXVUKvxnZJb8OEG2JM)OfbykYvDC5hFHvQJcml7FicMXaSsHOqSjWCCq1cfd29gWD6god(5d8NfSGGBS4hqtI6D59sJh6avNeV(LhdAfiogJDafNTIP2Z3WzWpFali4gl(bEu8MXySCaPzrrnABO8vmVbCNw(Xxq1cfJ9GaUtl)4lSsDuGzz)drWmgqJFoSejrR4SvCm6mfylpg0k)4BaHVvxqX1wDzkV)CcWkfIcXMLt6mfqJFoe4Svm1EEDMcSLhdAB4m4NpW08)pldli4gl(b04NJarHmf4PWc(XyhqXCCS5DpXypCaMICvhVHZGF(atZ))Smcq3vTA5w)CcDaMICvhVPRWWd0E08hTiawZIIA0sGZwXu751X8gqAwuuJwcC2kMApVoM3aA8ZPHAVqhGOsROvD1k9LirbOduu(cir9oblfZBaT6HSJAMhJzqGrEr3rSZuan(50q5lcCXl0bkkF9LirbOPefdOXph4NPa(IJb9LirbkAvxTsbQUtjPfioMPav3PK0cefYuGIYxe4I3xIefGMsumWwEmOv(Xxq1cfJ9GaajIrvDvRAvhpMbdpiq1jXla)CeikeJDawPumUJTuAyL6Oa0bkkF1WzWpFGP5)Fwgdnk)hG5EORvGOqOdOXphbIJzkGg)CAgdDawPquilP8iMvD8awqWnw8dWuKR64Yp(gq4B1fuCTvxMY7pNavNeVa8ZrG4ym2bQojE10DkjTaXXySdSLhdALF8fwPokWSS)HiygdSLhdAfike6awcjwu9ntbyUh6Afiog6aynlkQrBdLVI5nG0SOOgTSCshJmTdG1SOOgTSCshJDaPyK5al)gq84BaHVvxqX1wDzkV)Cc8uy1mgZBan(5aoQLbVHAVmfGTst2lPVejkatGIYxYqXrzkGg)C(LhdA1zkWtHvd1EX8gG0JyUh6ABegkaOEAB1LSC8RlH9wDr6rm3dDTbyLcrHy3Uix1X1zkWJId)yEd4oT8JVbe(wDbfxB1LP8(ZjaPx9uEj5hFbvlum2dcG1SOOgTTlYvDCDmVbKMff1OTDrUQJRJ5nGfOoQ0Oyg8oaBBp4DySHDGhfVHAVyEZMa]] )
+
+    storeDefault( [[Blood AOE]], 'displays', 20261213.1, [[dOJSgaGFkXbPslukEOcAIsjCrfAJKOpkLQrIIQtcvEjkKzkL0nrrzNu8tfzOOYsjHEkyQq5QOi2kkqgocRffOUgkuddIMTuTxX1r0GPKoSKfJKhJutgsDzvTzu1NHKrJsNMOZtPETuk3skr7cfGDt43kDmsAzqWZqrAAOGmDv2gkG2ou13PIXdHwhkOwVc8CsTCQ64KGBROoQblWSuayXGmG9epV(VHfXjxHogKbK0RGbV7CmQmoGMDDWjqlPRB960eWEINx)hJA0X0s1aZfIUK3gdYakq(KFlK(N(KRiGI4AN5ybksFXeH8cq0l73ha9ZxK9ZLR1aGCEOfRn9DrZWwSI(5lY(fyuuu9hDAcOa5t(OzuJonb8La1pK9PBlnb8FpWWrd2OIbUYJ6pLR4a5GpgvecuK(cNGFXSj(auK88b0SRJ7yOcuDc2cyxho8CXOgqkqlPRB9UcA21hqrCTZCSaT45lY(LMaAIV3v2ln7WTV(GfWhJAGkg1auXOgavmQ5cuDNYwZHNlnbqCINx)NlPVIbzan764sEBOcaepTS6Yb1jxrmiWyKbSN451)5s6RyqgOi9fMnXhGIKNpGMDD4WpMMaTrPCfhih8XOIqaf)(x6pgeqIadufbvMYaudCLh1FkxXbND)dmXeSwXzgdq4LZL3gh9ka5Gpggcza6DMQoo8CHkavxoyq791XT3dvafiFY3TlrjMFXfGoavxoyq791jub0YzI(7ongdcbeKZ4OxHog1aAIV3v2lnBOcOzxNHfXjxHoubMLcxYBJbzaeN451)nSio5k0XGmaHxoxEBLR4a5GpgvecOzxhWrE0SUJHkGcKs62yqsnC29pavGR8O(t5kUaCywScLqBXQP8(1jGcKp5JEyrCYvOttG2OuUIdo7(hyIjyTIZmgGENPQJd)yOcOzxhalnbuG8jF04Oxbih8XWqidqxeNCfkxXbND)dmXeSwXzgduK(IzsXNMav3PS1C4httaeJPLQmLXbql1e9YgZM4dqhqZUoGJ8OzDjVnnbWl1skzxE2y2eFaQavNGTgUZu1XHFmg1avNGTgUZu1XHNlg1aioXZR)dNaTKUU1RJbzan76WHNlnbSJPLiWuKbSN451)HtGwsx361XGmaIt886)yuJog1ae(NENPQZLR1aGCEOfRn9DrZWwSs4F6DMQUax5r9NRGMD9bAMWWMyMI4AN5ybOlItUcLR4cWHzXkucTfRMY7xNavNGTWkpQ)4WpgJAGI0xaX374ArmiduDc2cyxho8JXOgWxcupMnXhOOKD5zhGUio5kCf0SRpqZeg2eZc0gLRGMD9bWM4uex7mhlGMDDWkpQ)0PjWCHiGfJAGQtWwUDNYwZHFmg1aZfIUJXGmGMDDy0BtjfOLcu60eywkChJHPbuG8jF04eOL01TEDAc0gLYvCb4WSyfkH2Ivt59Rta6I4KRWTlrjcmC0GnQyaj9kaIIwkqfdJdWVIlahMfRqj0wSAkVFDcuK(YvqZU(antyytmR1rLybUYJ6po8CHkq1jyl3UtzR5WZfJAafiFYhTYvCGCWhJkcbUYJ6po8JHkGMDDCj9fob)gQa0fXjxHYvCGCWhJkcbqCINx)hw5r9NogKbSN451)HvEu)PJbzGQtWwyLh1FC45IrnGPM)an9DrBXQ70yUe]] )
+
+    storeDefault( [[SimC Blood: precombat]], 'actionLists', 20261213.1, [[b4vmErLxtf0y0L2BUnNxu5LtX4fvEnvsUrwAJfgDVjNxt52BUvMxtfKyPXwA0LNxtb3B0L2BU51usvgBLf2CL5LtYatm4edmEnLuLn3B1j3yLnNxu5fDEnvtVrMvHjNtH1wzEnLxtneALn2An9MDL1wzUrNxI51un9gzofwBL51uEnvrUfMySvgzEjKxt5uyTvMxtb1B0L2BU5fDErNxt5uyTvMxtnvATnKFGjeBV9gz64hyWjxzJ9wBIfgDEn1uWv2yPfgBPPxy0L2BU5LtYudmEnLuLXwzHnxzE5KmWiJnXitmZ4smEnfrLzwy1XgDEjKx05Lx]] )
+
+    storeDefault( [[SimC Blood: default]], 'actionLists', 20261213.1, [[d8ZUhaGFs1VL6GcQfsGhskMiHOUiIYgjK4WsMpjIoPQs7sr8zsuZerL6MK0ov48Ksdfrvz0QswkI8uOPQkUkHaBvvLVIOknovP2UQIRRethPNRulNO9s9xc6qiQyrecTyeESitgLnriOnRQQrHOkofIQQtJQJPOETGmBHUTO2TkdtjnCsyzeQNriLPPirxJqsBJeHVrivFxrQZHOswhjsRxrsxgCpcr2NIegSa7z)ymCIY7B7hpM9JXVhJNkAlnE9bgdtWJCQwJz(Xe(xcWubJKGiuBWdXRZVNxnsc29ImbB)yQr1M9RKJkdgnQ5fKcP2FGmCutyuTzJkdgns2verGzbghvgmQYpMEGOibyQGPEi2pg)EmEQOT041hymmbpYPAnwYuDGqAlLWrnIjjxb1OC54jHk6Pb5eg8NN4u9GPqpq8QrsqeQn4H4153ZRgjb7ErMGTFm1OAZ(vYrLbJg18csHu7pqgoQjmQ2SrLbJgj7kIiWSaJJkdgdlt1b6bpTuch1upen)y87X4PI2sJxFGXWe8iNQ1irSBMW)lsTgjbrO2GhIxNFpVAKeS7fzc2(XuJQn7xjhvgmAuZlifsT)az4OMWOAZgvgmAKSRiIaZcmoQmyuqSBMEGOSi1AQhtPFm(9y8urBPXRpWyycEKt1AKaKBqgIFkBetsUcQrIL))NWQlXpLfkxoq40qPOVjlkmscIqTbpeVo)EE1ijy3lYeS9JPgvB2VsoQmy0OMxqkKA)bYWrnHr1MnQmy0izxrebMfyCuzWOaqUbzi(PSPEiQ(X43JXtfTLgV(aJHj4rovRXLniKtH82ijic1g8q86875vJKGDVitW2pMAuTz)k5OYGrJAEbPqQ9hidh1egvB2OYGrJKDfreywGXrLbJIGnOh8Lc5TPEOe(X43JXtfTLgV(aJHj4rovRrfnL3Nrmj5kOgjw()FcRUe)uwOC5aHtdLI(MSOWijic1g8q86875vJKGDVitW2pMAuTz)k5OYGrJAEbPqQ9hidh1egvB2OYGrJKDfreywGXrLbJKVMY7ZupeD)y87X4PI2sJxFGXWe8iNQ1iRUe)uwOC5aHtdLI(mIjjxb1i5rpGC0dOveo6eIy3mMKFHa5e4kIiW0dusLupGC0dsDhz903eIy3mMKFHa5ejumT6bKF9arOEa5OhK6oY6PVjmOOVewhtidsL2jsOyAnscIqTbpeVo)EE1ijy3lYeS9JPgvB2VsoQmy0OMxqkKA)bYWrnHr1MnQmy0izxrebMfyCuzWOixxIFkRhqA5a9aYluk6ZupE7hJFpgpv0wA86dmgMGh5uTg)uzfCjpjKi2nZijic1g8q86875vJKGDVitW2pMAuTz)k5OYGrJAEbPqQ9hidh1egvB2OYGrJKDfreywGXrLbJ)QScUKN0dee7MzQhKl)y87X4PI2sJxFGXWe8iNQ1iTZeBAFGrmj5kOgjw()FcrFGW9loezt20kfspykej9ar3ijic1g8q86875vJKGDVitW2pMAuTz)k5OYGrJAEbPqQ9hidh1egvB2OYGrJKDfreywGXrLbJpDMyt7dm1J5v)y87X4PI2sJxFGXWe8iNQ1yQIrHvIY7tyKVPgjbrO2GhIxNFpVAKeS7fzc2(XuJQn7xjhvgmI8Sg9abXUzkvpytRJvsMXWsL3gVkdIKiI8Sg9abXUzkvpytRJvsMiAuZlifsT)az4OMWOAZgvgmI8Sg9abXUzkvpytRJvsMrYUIicmlW4OYGrnvmQheor59PhqU5BQPMACuzWiYZA0dee7MPu9ag8VwIuJOciXRiFQfL3NhIf1vJKGiuBWdXRIvIzXZI2KzJIm8VwIulWuBa]] )
+
+    storeDefault( [[SimC Blood: standard]], 'actionLists', 20261213.1, [[dWJwmaGFQ6GayHsOhIKAIaKlsOmsaQCscv)wvFMIQ7HKOBkr7ufJwP60eDEfXsjONIAQivhsrsBLq67ueBhP01PW0b9Cfwoj7ssTxXFvudMkhwQfRspMstMuBIqyZkLrPivNsrkRcGshtsEnbMnq3wj7gXWqIHdOLjbpdjPPbqvxJq02uKW3aOOXHuCofjQ1PirwpafMhfL5trAFijCzOtvOhgalu(KrONtvOhwCIwAB4RctEcggGReucNewJnCFEavsbyy2QKaHHvgePDg4BcQQ14M0kHENzExfLWcrqShyofOurtfLWcXXBOS4i0dmC5RfTvNEHHdt9oAfu(0IlKaZnC5Rp9cdhwmsFbrDkg(0lmmGWgU7DmujfGbMtHqpS4eT02WxfM8emmaxjOeojSgB4(Ct0ZA02tcZwLeimmSbrcSw1aL6znA)fWFiHYNuJK(cIAVteE3u9URX2wTUjwjX8zLbbNnbBGpP2ayyHii2dmNcuQOPIsyH44nuwCe6bgU81I2QtVWWHPEhTckFAXfsG5gU81NEHHdlgPVGOofdF6fggqyd39oaiAVdqOTNeyoun0dlorlTn8vHjpbddWvckHtcFb)xRvsIaufMTkjqy4P6DxJTTADtSsI5ZkdcoBc2aFsTbWWcrqShyofOurtfLWcXXBOS4i0dmC5RfTvNEHHdt9oAfu(0IlKaZnC5Rp9cdhwmsFbrDkg(0lmCrW)1ALKiavbMdGp0dlorlTn8vHjpbddWvckHtcVAL6nrHeDy2QKaHHVgBB13NGZJDjcQRv4QLKH3zgv6DMB1EhG17kewicI9aZPaLkAQOewioEdLfhHEGHlFTOT60lmCyQ3rRGYNwCHeyUHlF9Pxy4WIr6liQtXWNEHHlBL6nrHeDG5iYqpS4eT02WxfM8emmaxjOeoj8f8F989LGHzRsceg2U3kZXX8MQTq5tAqVJkOsVRQMgVteE31yBREVX1pG9qoQhW2kW7mZ7eP3jcVB6E31yBREVX1pG9qoQhW2kW7mZ7OQ3zQPE3u9URX2wTUjwjX8zLbbNnbBGpP2aO3nTWcrqShyofOurtfLWcXXBOS4i0dmC5RfTvNEHHdt9oAfu(0IlKaZnC5Rp9cdhwmsFbrDkg(0lmCrW)1ExXxcgyotrOhwCIwAB4RctEcggGReucNeE1k1BIcj6WSvjbcdpDV7ASTvFFcop2LiOUEaBRaVZmVtKENi8oydIey9pggTAsns6liQ9UP5DMAQ3Dn22QVpbNh7seuxRWvljdVZmVZCR27aSEhvdlebXEG5uGsfnvuclehVHYIJqpWWLVw0wD6fgom17Ovq5tlUqcm3WLV(0lmCyXi9fe1Py4tVWWLTs9MOqIoWCamd9WIt0sBdFvyYtWWaCLGs4KW3NGd4RwHzRscegwzqK2zGVjOQ2AOuib6Dubv6DvuO4DIW7AlusloJeCjXH3rfuP3r1WcrqShyofOurtfLWcXXBOS4i0dmC5RfTvNEHHdt9oAfu(0IlKaZnC5Rp9cdhwmsFbrDkg(0lmCXNGd4RwbMdnHEyXjAPTHVkm5jyyaUsqjCsyn2W95bujfGHzRsceg(ASTvFb)xpp2LiOU2aO3zQPE309oLbrANb(MGQAnUjTsO3zM3vjsVteE309oLbrANb(MGQAnUjTsO3zM3vqKENPM6Dt17UgBB16MyLeZNvgeC2eSb(KAdGE308UPfwicI9aZPaLkAQOewioEdLfhHEGHlFTOT60lmCyQ3rRGYNwCHeyUHlF9Pxy4WIr6liQtXWNEHHbe2WDVJHkPamWCMYHEyXjAPTHVkm5jyyaUsqjCsy7tgglGq5tclebXEG5uGsfnvuclehVHYIJqpWWLVw0wD6fgom17Ovq5tlUqcm3WLV(0lmCyXi9fe1Py4tVWWu)KHXciu(KaZPIsOhwCIwAB4RctEcggGReucNeEhBfCEavsbyy2QKaHHVgBB16MyLeZNvgeC2eSb(KAdGHfIGypWCkqPIMkkHfIJ3qzXrOhy4YxlARo9cdhM6D0kO8PfxibMB4YxF6fgoSyK(cI6um8Pxyyah2kO3XqLuagyovvHEyXjAPTHVkm5jyyaUsqjCsyn2W95MON1OTNeMTkjqy4RX2wTvjxJNmpSVHYCS2ayyHii2dmNcuQOPIsyH44nuwCe6bgU81I2QtVWWHPEhTckFAXfsG5gU81NEHHdlgPVGOofdF6fggqyd39oaiAVdqOTNeyovfc9WIt0sBdFvyYtWWaCLGs4KWxW)1Z3xcgMTkjqy4RX2w9EJRFa7HCupGTvG3zM3jsVteE309URX2w9EJRFa7HCupGTvG3zM3rvVZut9UP6DxJTTADtSsI5ZkdcoBc2aFsTbqVBAHfIGypWCkqPIMkkHfIJ3qzXrOhy4YxlARo9cdhM6D0kO8PfxibMB4YxF6fgoSyK(cI6um8Pxy4IG)R9UIVemWCQOAOhwCIwAB4RctEcggGReucNewJnCFUj6znA7jHfIGypWCkqPIMkkHfIJ3qzXrOhy4YxlARo9cdhM6D0kO8PfxibMB4YxF6fgoSyK(cI6um8PxyyaHnC37aGO9oaH2EsG5ub4d9WIt0sBdFvyYtWWaCLGs4KW7yRGZdOskadZwLeimSYGGJAOCHZWFMQENzEN5wT3zQPE31yBR((eCESlrqD9a2wbEhv4DtryHii2dmNcuQOPIsyH44nuwCe6bgU81I2QtVWWHPEhTckFAXfsG5gU81NEHHdlgPVGOofdF6fggWHTc6DmujfGbgy4tVWWSCrT3ve8F9uY7gWMOBLomdeTYgucy0q5tYPGiPewicI9aZPaLctrvHkQwxfgq4wBactXataa]] )
 
 
 end

@@ -84,6 +84,15 @@ Tests: `tools/scen/wl_harness.lua` + `destro.lua` (23), `destro_mech.lua` (26), 
 - 33 dungeon fights (ilvl 824, Dire Frenzy build, 0.3.4): 25 % idle; 2/3 of it is pooling for Kill Command at low focus, the rest mostly 0.5–1 s reaction delays before Kill Command.
 - SimC itself waits 17 % (ilvl 830) to 19 % (T21). Casting Cobra Shot whenever Kill Command would still be affordable (`focus+focus.regen*cooldown.kill_command.remains>=70`) simulates 1.6–3.5 % worse, so the SimC pooling stays.
 
+## Death Knight – Blood (0.3.5) – block at the end of the class module in `Classes/DeathKnight.lua`
+- List: `tools/simc/T21_Death_Knight_Blood_tauri.simc` = SimC legion-dev T21 profile; only change: `vampiric_blood` without the trinket condition (`cooldown.trinket` unsupported), the Archimonde's Hatred Reborn `use_item` line removed.
+- Runic power: the shared rune spend hook gives 10 RP per rune (matches the spell data of Marrowrend 20, Death and Decay/Blooddrinker/Death's Caress/Rune Tap 10). Heart Strike adds 5 (15 in total), Heartbreaker 2 per target hit (210738: 20 = 2 RP); Heart Strike hits 2 targets, 5 in Death and Decay (`n_targets` in sc_death_knight.cpp).
+- Death and Decay: base 30 s, Blood Death Knight (137008) #5 −50 % → 15 s. Crimson Scourge (81141) makes it free (the cooldown reset happens in the game when it procs).
+- Death Strike: Ossuary (219788) −5 RP at ≥ 5 Bone Shield; T20 4pc Gravewarden (242010) −5 RP. Red Thirst (205723): 1 s off Vampiric Blood per 6 RP spent (SimC: effect 1 × cost / effect 2).
+- Marrowrend: 3 Bone Shield; during Dancing Rune Weapon 3 × 3, or always 10 with Mouth of Hell. Tombstone consumes up to 5 charges for 6 RP each.
+- Not modelled: Rapid Decomposition RP ticks, Bone Shield charges lost to hits (read from the game on every update).
+- Scenario test `scen/blood.lua` (24 checks); the mock needs `GetRuneCooldown` (defined in the scenario file).
+
 ## Displays (0.2.8)
 - `tools/unifylayout.py <version>` sets the layout fields of all Primary/AOE defaults (except Guardian/Brewmaster) from "Balance Primary/AOE": main row x 0 / y −230, 4 icons (first 50 px); AOE x −135 / y −230, 1 icon 40 px. Logic fields stay unchanged.
 - Because `restoreDefaults` only fills `nil` fields (ARCHITECTURE §3), `Classes.lua` overwrites the fields in `ns.tauriLayoutKeys` once if `saved.Release < ns.tauriLayoutVersion` and the display has `Default = true`. Test: `tools/layouttest.lua` (12).

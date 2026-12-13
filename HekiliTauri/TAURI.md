@@ -10,6 +10,13 @@ Fork of Hekili 7.3.5.24 for the Legion private server Tauri (patch 7.3.5).
 
 ## Changes
 
+### 0.3.5 (2026-12-13) – Blood Death Knight
+Reported in game: no recommendations as Blood. The original Hekili never supported Blood (only Frost and Unholy), so there were no Blood abilities and no Blood list.
+- **New: Blood** in `Classes/DeathKnight.lua` with the final SimC 7.3.5 list (`T21_Death_Knight_Blood.simc`, legion-dev), displays *Blood Primary* and *Blood AOE*.
+- All Blood talents, abilities and auras with values from the SimC spell data: Marrowrend (+3 Bone Shield, 9 or 10 during Dancing Rune Weapon), Heart Strike (15 RP, Heartbreaker +2 RP per target, 2 targets or 5 in Death and Decay), Blood Boil (2 hasted charges, Blood Plague, Skullflower's Haemostasis), Death and Decay (15 s cooldown for Blood, free with Crimson Scourge), Death Strike (Ossuary −5 RP at 5+ Bone Shield, Blood Shield), Dancing Rune Weapon, Vampiric Blood (Red Thirst: 1 s per 6 RP spent), Tombstone, Blooddrinker, Consumption, Bonestorm, Blood Tap, Rune Tap, Mark of Blood, Blood Mirror, Gorefiend's Grasp, Death's Caress.
+- List change: `vampiric_blood` without the Archimonde's Hatred Reborn trinket condition (`cooldown.trinket` is not supported). Dancing Rune Weapon and Vampiric Blood follow the *Cooldowns* toggle, Consumption the *Artifact* toggle.
+- Tools: `importer.py` now finds the SimC importer in `Options.lua` by its markers instead of fixed line numbers (it broke after 0.3.1). New scenario test `scen/blood.lua` (24 checks), scripttest for spec 250; regress.sh 59 OK.
+
 ### 0.3.4 (2026-12-10) – Automatic combat log and fight journal
 - **Automatic combat log** (`AutoLog.lua`): turned on in dungeons, raids and when you enter combat with a training dummy as target (by NPC ID or name in any client language), with advanced logging. Turned off again when you leave the instance or 15 s after the dummy fight, but only if HekiliTauri turned it on. Options: `/hekili` → *General* → *Automatic Combat Log* (dungeons, raids, dummies; all on by default).
 - **Fight journal:** WoW writes every fight into one `WoWCombatLog.txt`, and addons can neither create files nor write into the log. So every logged fight gets an entry in the SavedVariables (`HekiliTauriDB.global.fightJournal`, last 500): time, character, realm, spec, talents, item level, zone, difficulty, target. Saved on logout or `/reload`.
